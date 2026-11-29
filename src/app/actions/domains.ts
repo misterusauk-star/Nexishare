@@ -12,7 +12,7 @@ const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const refresh = () => { invalidateDomains(); revalidatePath("/admin/domains"); };
 
 /** Every action re-checks the role against the database. Only a super admin ever reaches the service. */
-const purposeOf = (v: string) => (v === "api" ? "api" : v === "bio" ? "bio" : "site") as "site" | "api" | "bio";
+const purposeOf = (v: string) => (v === "api" ? "api" : v === "bio" ? "bio" : v === "mcp" ? "mcp" : "site") as "site" | "api" | "bio" | "mcp";
 
 export async function addDomainAction(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireAdmin();

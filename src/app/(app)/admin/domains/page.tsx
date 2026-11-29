@@ -42,6 +42,7 @@ export default async function Domains() {
   const mig = await migrationStatus().catch(() => ({ applied: [] as string[], pending: [] as string[] }));
   const bioDomain = rows.find((d) => d.purpose === "bio" && d.status !== "disabled");
   const apiDomain = rows.find((d) => d.purpose === "api" && d.status !== "disabled");
+  const mcpDomain = rows.find((d) => d.purpose === "mcp" && d.status !== "disabled");
   const waiting = (d: DomainRow) => (d.status === "active" ? "Active" : "Not active yet: press Check & activate below");
   const roleRows = [
     { job: "Dashboard, admin, sign-in", host: appHost, status: "Active" },
@@ -52,6 +53,7 @@ export default async function Domains() {
       status: !bioDomain ? "No bio domain added, so bio pages use the default domain" : bioDomain.status === "active" ? "Active: bio pages open only here" : `${bioDomain.hostname}: ${waiting(bioDomain)}. Until then bio pages stay on the default domain`,
     },
     { job: "REST API", host: apiDomain && apiDomain.status === "active" ? apiDomain.hostname : appHost, status: !apiDomain ? "No API domain added, so the API stays on the main domain" : apiDomain.status === "active" ? "Active: /api/v1 works only here" : `${apiDomain.hostname}: ${waiting(apiDomain)}. Until then the API stays on the main domain` },
+    { job: "MCP server for AI apps", host: mcpDomain && mcpDomain.status === "active" ? mcpDomain.hostname : appHost, status: !mcpDomain ? "No MCP domain added, so the MCP server answers on the main domain at /mcp" : mcpDomain.status === "active" ? "Active: /mcp works only here" : `${mcpDomain.hostname}: ${waiting(mcpDomain)}. Until then the MCP server stays on the main domain` },
   ];
   // How many links are placed on each domain; links with no domain chosen follow the default. Tolerates a missing column before migration 007.
   const used: Record<number, number> = {};
@@ -116,8 +118,9 @@ export default async function Domains() {
                 <option value="site">Short links (link domain)</option>
                 <option value="bio">Bio pages only (for example bio.example.com)</option>
                 <option value="api">REST API only (for example api.example.com)</option>
+                <option value="mcp">MCP server for AI apps (for example mcp.example.com)</option>
               </select>
-              <p className="hint">A link domain serves short links. A bio domain serves bio pages only; without one, bio pages use the default domain. An API domain answers /api/v1 only. All of them redirect app pages such as /login to the main domain.</p>
+              <p className="hint">A link domain serves short links. A bio domain serves bio pages only; without one, bio pages use the default domain. An API domain answers /api/v1 only. An MCP domain answers /mcp and the OAuth token endpoints only. All of them redirect app pages such as /login to the main domain.</p>
             </div>
           </ActionForm>
           <ol className="steps small">
@@ -155,7 +158,8 @@ export default async function Domains() {
                         {d.hostname === appHost && <span className="badge">Main (APP_URL)</span>}
                         {d.purpose === "api" && <span className="badge">API</span>}
                         {d.purpose === "bio" && <span className="badge">Bio pages</span>}
-                        {!["site", "api", "bio"].includes(d.purpose) && <span className="badge">Type unknown: run database updates</span>}
+                        {d.purpose === "mcp" && <span className="badge">MCP</span>}
+                        {!["site", "api", "bio", "mcp"].includes(d.purpose) && <span className="badge">Type unknown: run database updates</span>}
                       </span>
                     </div>
                     {d.label && <p className="small muted dom-line">{d.label}</p>}
@@ -208,6 +212,7 @@ export default async function Domains() {
                             <option value="site">Short links</option>
                             <option value="bio">Bio pages only</option>
                             <option value="api">REST API only</option>
+                            <option value="mcp">MCP server</option>
                           </select>
                         </div>
                       </ActionForm>

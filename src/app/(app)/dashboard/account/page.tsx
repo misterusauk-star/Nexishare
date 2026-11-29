@@ -1,10 +1,11 @@
 import { requireUser } from "@/lib/auth";
-import { ActionForm, Field } from "@/components/client";
+import { ActionForm, ConfirmButton, Field } from "@/components/client";
 import { LANGUAGES } from "@/lib/i18n";
 import { getPrefs } from "@/lib/services/linkops";
 import { queryOne } from "@/lib/db";
+import { connectedApps } from "@/lib/services/oauth";
 import { getSetting } from "@/lib/settings";
-import { saveEmailPrefsAction, sendSampleReportAction, changeEmailAction, changePasswordAction, deleteAccountAction, saveLanguageAction, disconnectGoogleAction } from "@/app/actions/app";
+import { saveEmailPrefsAction, sendSampleReportAction, changeEmailAction, changePasswordAction, deleteAccountAction, saveLanguageAction, disconnectGoogleAction, disconnectAiAppAction } from "@/app/actions/app";
 
 export const metadata = { title: "Account" };
 
@@ -21,6 +22,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const googleOn = Boolean(await getSetting("google_client_id"));
   const g = await queryOne<{ google_id: string | null; password_hash: string | null }>("SELECT google_id, password_hash FROM users WHERE id = ?", [user.id]);
   const note = sp.google ? GOOGLE_NOTES[sp.google] : undefined;
+  const apps = await connectedApps(user.id);
+  const when = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "Never");
   const prefs = await getPrefs(user.id).catch(() => ({ weekly_report: false, health_alerts: true }));
   return (
     <>
@@ -37,6 +40,29 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <Field label="Email address" name="email" type="email" defaultValue={user.email} autoComplete="email" required />
             <Field label="Current password" name="password" type="password" autoComplete="current-password" required />
           </ActionForm>
+        </section>
+        <section id="ai-apps">
+          <h2 className="section-title">Connected AI apps</h2>
+          <p className="small muted">AI apps you allowed to use your account through MCP. Disconnect one and it stops working at once. You can connect it again later.</p>
+          {apps.length === 0 ? (
+            <div className="empty"><h3>No AI apps connected</h3><p>Add the MCP address from the API keys page to an AI app to connect it.</p></div>
+          ) : (
+            <table className="table">
+              <thead><tr><th>App</th><th>Connected</th><th>Last used</th><th /></tr></thead>
+              <tbody>
+                {apps.map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.name}{a.read_only ? <> <span className="badge">Read-only</span></> : null}</td>
+                    <td className="small muted">{when(a.created_at)}</td>
+                    <td className="small muted">{when(a.last_used_at)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <ConfirmButton action={disconnectAiAppAction.bind(null, a.id)} label="Disconnect" confirm={`Disconnect ${a.name}? It stops working immediately.`} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </section>
         {googleOn && (
           <section>

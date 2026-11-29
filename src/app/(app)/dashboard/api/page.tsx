@@ -11,13 +11,13 @@ import { canCreateKey, canUseApi } from "@/lib/api-access.ts";
 
 export const metadata = { title: "API keys" };
 
-interface Key { id: number; name: string; prefix: string; read_only?: number; last_used_at: Date | null; revoked_at: Date | null; created_at: Date }
+interface Key { id: number; name: string; prefix: string; read_only?: number; client_id?: string | null; last_used_at: Date | null; revoked_at: Date | null; created_at: Date }
 const fmt = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "Never");
 
 export default async function ApiPage() {
   const user = await requireUser();
   const st = await getDomainState();
-  const keys = await query<Key>("SELECT * FROM api_keys WHERE user_id = ? ORDER BY id DESC", [user.id]);
+  const keys = (await query<Key>("SELECT * FROM api_keys WHERE user_id = ? ORDER BY id DESC", [user.id])).filter((k) => !k.client_id);
   const lim = await limitsFor(user.id);
   const used = await countLinks(user.id).catch(() => 0);
   const base = `${st.apiUrl}/api/v1`;
@@ -71,6 +71,13 @@ export default async function ApiPage() {
         <section className="panel">
           <h2 className="section-title">New key</h2>
           <ApiKeyForm />
+          <h3 className="section-title" style={{ marginTop: 32 }}>Use it from an AI app</h3>
+          <p className="small muted">Add this address as a custom connector or MCP server in Claude, ChatGPT, Cursor and similar apps, then sign in when asked. Apps that need a key can use one of your keys as a Bearer token.</p>
+          <div className="codebox">
+            <pre className="code">{`${st.mcpUrl}/mcp`}</pre>
+            <CopyButton value={`${st.mcpUrl}/mcp`} label="Copy" className="btn btn-sm btn-ghost copy-code" />
+          </div>
+          <p className="small"><Link href="/dashboard/account#ai-apps">Connected AI apps and Disconnect</Link> · <Link href="/docs#mcp">MCP guide</Link></p>
           <h3 className="section-title" style={{ marginTop: 32 }}>Try your key</h3>
           <p className="small muted">Paste your key in place of <code>ob_your_key</code>. A list of your links means it works.</p>
           <div className="codebox">

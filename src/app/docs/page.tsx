@@ -246,6 +246,7 @@ http.DefaultClient.Do(req)`,
 
 export default async function Docs() {
   const b = await getBrand();
+  const mcpUrl = (await getDomainState()).mcpUrl; // the MCP domain once one is active, otherwise the main domain
   const apiOrigin = (await getDomainState()).apiUrl; // the API domain once one is active, otherwise the main domain
   const base = `${apiOrigin}/api/v1`;
   return (
@@ -288,6 +289,7 @@ export default async function Docs() {
           <span className="nav-group">Account and extras</span>
           <a href="#account-limits">Your limits</a>
           <a href="#notifications">Report and alerts</a>
+          <a href="#mcp">MCP for AI apps</a>
           <a href="#domains">Domains</a>
           <a href="#keys-qr-export">Keys, QR and export</a>
           <a href="#search">Search engines</a>
@@ -814,6 +816,19 @@ curl -X POST ${base}/page/snapshots/3/restore -H "Authorization: Bearer ob_your_
             <h2>Your limits</h2>
             <p><code>GET /account/limits</code> shows what your account may do and how much it uses: API requests per minute (per key) and per day, links, active keys, country routes per link and links with country routes, and manual destination checks per hour. Bulk create takes 50 links, bulk actions 200. A limit of <code>null</code> means no limit. Going over one answers <code>422</code> or <code>429</code> with a message that names it. The administrator sets site-wide values and can override them per account (Admin &gt; Security, Admin &gt; Users).</p>
             <Code>{`curl ${base}/account/limits -H "Authorization: Bearer ob_your_key"`}</Code>
+          </section>
+
+          <section id="mcp">
+            <h2>MCP for AI apps</h2>
+            <p>Connect Claude, ChatGPT, Cursor or any app that supports the Model Context Protocol, and ask it to create links, read stats or edit your bio page in plain words. The server is <code>{mcpUrl}/mcp</code>. Every API endpoint is one tool (about 37, for example <code>create_link</code>, <code>list_links</code>, <code>get_account_stats</code>, <code>add_bio_block</code>), so anything the API can do, MCP can do, with the same limits and permissions.</p>
+            <ol>
+              <li>In the AI app, add a custom connector or MCP server and paste <code>{mcpUrl}/mcp</code>.</li>
+              <li>The app opens a sign-in page here. Sign in, choose <em>Read-only</em> if you only want it to look, and press <em>Allow access</em>.</li>
+              <li>To stop it, open <strong>Account &gt; Connected AI apps</strong> and press <em>Disconnect</em>. It stops working at once. You can connect again later.</li>
+            </ol>
+            <p><strong>With a key instead:</strong> apps that cannot sign in can send one of your API keys as <code>Authorization: Bearer ob_...</code> to the same address.</p>
+            <p><strong>How it works:</strong> Streamable HTTP, JSON-RPC 2.0 over <code>POST</code>, no sessions. Sign-in uses OAuth 2.1 with PKCE (S256) and dynamic client registration; discovery is at <code>/.well-known/oauth-protected-resource</code> and <code>/.well-known/oauth-authorization-server</code>. The access token is an API key named after the app, so revoking it, the administrator pausing the API or blocking your account, read-only keys and the request limits all apply. An administrator can give MCP its own address (for example <code>mcp.example.com</code>) under Admin &gt; Domains. Needs migration 021.</p>
+            <Code>{`curl -X POST ${mcpUrl}/mcp -H "Authorization: Bearer ob_your_key" -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}</Code>
           </section>
 
           <section id="notifications">

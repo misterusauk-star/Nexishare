@@ -18,6 +18,10 @@ export interface DomainState {
   bioHost: string;
   /** Hosts of ACTIVE API domains. They serve /api/v1 only. */
   apiHosts: string[];
+  /** Hosts of ACTIVE MCP domains. They serve the MCP connection (/mcp and the OAuth token endpoints) only. */
+  mcpHosts: string[];
+  /** Origin the MCP server answers on: the first active MCP domain, otherwise the main domain. */
+  mcpUrl: string;
   /** Origin the REST API is documented on: the first active API domain, otherwise the main domain. */
   apiUrl: string;
   /** Host and origin of APP_URL. Always allowed so nobody is locked out. */
@@ -56,7 +60,7 @@ export async function getDomainState(): Promise<DomainState> {
   const hit = cache.get("s");
   if (hit) return hit;
   const a = appOrigin();
-  let state: DomainState = { defaultHost: a.host, defaultUrl: a.url, activeHosts: [a.host], linkDomains: [], bioHost: a.host, apiHosts: [], apiUrl: a.url, appHost: a.host, appUrl: a.url };
+  let state: DomainState = { defaultHost: a.host, defaultUrl: a.url, activeHosts: [a.host], linkDomains: [], bioHost: a.host, apiHosts: [], mcpHosts: [], mcpUrl: a.url, apiUrl: a.url, appHost: a.host, appUrl: a.url };
   if (dbConfigured()) {
     try {
       if (!g.__domSeeded) { await domainService().ensureSeed(a.host); g.__domSeeded = true; }
@@ -64,11 +68,13 @@ export async function getDomainState(): Promise<DomainState> {
       const def = rows.find((r) => r.is_default && r.status === "active") ?? rows.find((r) => r.is_default);
       if (def) state = { ...state, defaultHost: def.hostname, defaultUrl: originFor(def.hostname) };
       const active = rows.filter((r) => r.status === "active");
-      state.activeHosts = active.filter((r) => r.purpose !== "api").map((r) => r.hostname);
-      state.linkDomains = active.filter((r) => r.purpose !== "api" && r.purpose !== "bio").map((r) => ({ id: Number(r.id), host: r.hostname, isDefault: !!r.is_default }));
+      state.activeHosts = active.filter((r) => r.purpose !== "api" && r.purpose !== "mcp").map((r) => r.hostname);
+      state.linkDomains = active.filter((r) => r.purpose !== "api" && r.purpose !== "bio" && r.purpose !== "mcp").map((r) => ({ id: Number(r.id), host: r.hostname, isDefault: !!r.is_default }));
       state.bioHost = bioHostFor(active.find((r) => r.purpose === "bio")?.hostname, state.defaultHost);
       state.apiHosts = active.filter((r) => r.purpose === "api").map((r) => r.hostname);
       if (state.apiHosts[0]) state.apiUrl = originFor(state.apiHosts[0]);
+      state.mcpHosts = active.filter((r) => r.purpose === "mcp").map((r) => r.hostname);
+      if (state.mcpHosts[0]) state.mcpUrl = originFor(state.mcpHosts[0]);
     } catch {
       /* table missing (before install/migration): keep the APP_URL fallback */
     }
@@ -95,7 +101,7 @@ export function bioUrl(s: DomainState, username: string): string {
 /** Every host this install answers on. Short links must never point at one of these (redirect loops). */
 export async function ownHostList(extra?: string): Promise<string[]> {
   const s = await getDomainState();
-  return [...new Set([s.defaultHost, s.appHost, ...s.activeHosts, ...s.apiHosts, ...(extra ? [extra] : [])].map(normalizeHost))];
+  return [...new Set([s.defaultHost, s.appHost, ...s.activeHosts, ...s.apiHosts, ...s.mcpHosts, ...(extra ? [extra] : [])].map(normalizeHost))];
 }
 
 export { normalizeHostname };

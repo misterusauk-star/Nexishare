@@ -41,6 +41,7 @@ ${GUIDES.map((g) => `- [${g.title}](${b.appUrl}/learn/${g.slug})`).join("\n")}
 ## Good to know
 - Short links live on link domains, for example ${st.linkDomains.map((d) => d.host).slice(0, 3).join(", ") || st.defaultHost}. They redirect to their destination and are not indexed.
 - Public bio pages live on ${st.bioHost}, one page per person.
+- MCP server for AI apps: ${st.mcpUrl}/mcp (sign in with OAuth or an API key).
 - The REST API base URL is ${apiBase}. It needs an API key (Authorization: Bearer ob_...), is rate limited, and has no public endpoints.
 - Sitemap: ${b.appUrl}/sitemap.xml
 - Crawlers: search engines, social preview bots and AI assistants are allowed on public pages (see robots.txt). Bio pages are announced through IndexNow.

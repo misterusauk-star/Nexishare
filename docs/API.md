@@ -237,3 +237,14 @@ No API call is needed; this is built in.
 - Cloudflare Turnstile can be switched on in **Admin > Security** (site key and secret key). It appears on sign-in, sign-up and password reset.
 - Brute force: only failed sign-ins count. 5 failures for one email or 20 from one connection lock sign-in for 15 minutes; 100 from one connection lock it for a day.
 - SQL injection: all queries use prepared statements, a test blocks new text inside SQL, and scanner payloads in a URL get a `400`.
+
+## MCP for AI apps (migration 021)
+
+Connect Claude, ChatGPT, Cursor and other Model Context Protocol apps. Server address: `{mcp-origin}/mcp` (the main domain, or the domain an administrator added with purpose "MCP server", for example `mcp.example.com`).
+
+- **Tools:** every endpoint in `GET /api/v1` is one tool (`create_link`, `list_links`, `get_link_stats`, `add_bio_block`, `get_account_limits`, and so on). A tool call runs the real API handler as the signed-in key, so limits, read-only keys, the administrator's pause and per-account blocks all apply. A new API endpoint appears as a tool automatically.
+- **Sign in:** OAuth 2.1 with PKCE (S256) and dynamic client registration. Discovery: `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. Register: `POST /oauth/register`. Consent page: `/oauth/authorize` on the main domain (the person chooses read-only or not). Token: `POST /oauth/token`. Apps that cannot sign in can send an API key as `Authorization: Bearer ob_...`.
+- **The token is an API key** named "AI app: <name>". It is listed under Account > Connected AI apps with a Disconnect button (revokes it at once) and is not shown in the API keys list. Connecting the same app again replaces its key.
+- **Transport:** Streamable HTTP, JSON-RPC 2.0 over `POST`, JSON answers, no sessions. `GET` returns 405.
+- **Errors:** a missing or revoked token answers 401 with `WWW-Authenticate: Bearer resource_metadata=...`. A paused API or blocked account answers 403 with `error.code` `api_paused` or `api_blocked`.
+- Admin: Admin > Domains > Add a domain > "MCP server for AI apps". Not needed: without one, MCP answers on the main domain.

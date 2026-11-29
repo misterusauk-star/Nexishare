@@ -22,7 +22,7 @@ export const num = (v: string | undefined | null, d: number) => (Number.isFinite
  * Authenticates a Bearer key and applies the per-key (per minute) and per-account (per day) limits.
  * Returns either the user or a ready-made error response.
  */
-export async function authApi(req: Request): Promise<{ user: ApiUser } | { res: NextResponse }> {
+export async function authApi(req: Request, opts: { outer?: boolean } = {}): Promise<{ user: ApiUser } | { res: NextResponse }> {
   const info = fromHeaders(req.headers);
   // Throttle key guessing per IP before touching the key table.
   if (!(await rateLimit(`api:ip:${ipHash(info.ip)}`, 600, 60))) {
@@ -44,6 +44,12 @@ export async function authApi(req: Request): Promise<{ user: ApiUser } | { res: 
   // Administrator switches: the whole API paused, or this account blocked.
   const verdict = canUseApi(row.role, await apiOverride(row.user_id), (await apiPolicy()).paused);
   if (!verdict.ok) return { res: apiError(403, verdict.message, { code: verdict.code }) };
+  // The MCP endpoint checks the key once with outer: true. The read-only rule and the request limits are then applied
+  // by each tool call, which runs the real API handler, so nothing is counted twice.
+  if (opts.outer) {
+    exec("UPDATE api_keys SET last_used_at = UTC_TIMESTAMP() WHERE id = ?", [row.id]).catch(() => {});
+    return { user: { id: row.user_id, username: row.username, role: row.role, keyId: row.id } };
+  }
   if (!methodAllowed(!!row.read_only, req.method)) return { res: apiError(403, READ_ONLY_MESSAGE) };
   // Limits are low by default; an administrator raises them for everyone or for one account (Admin > Security, Admin > Users).
   const lim = await limitsFor(row.user_id);

@@ -358,6 +358,15 @@ export async function revokeApiKeyAction(id: number): Promise<void> {
   revalidatePath("/dashboard/api");
 }
 
+/** Disconnects one AI app (MCP): its token is an API key, so revoking it cuts the app off at once. */
+export async function disconnectAiAppAction(id: number): Promise<void> {
+  const u = await requireUser();
+  const r = await exec("UPDATE api_keys SET revoked_at = UTC_TIMESTAMP() WHERE id = ? AND user_id = ? AND client_id IS NOT NULL AND revoked_at IS NULL", [id, u.id]);
+  if (r.affectedRows) await audit(u.id, "mcp.disconnect", String(id));
+  revalidatePath("/dashboard/account");
+  revalidatePath("/dashboard/api");
+}
+
 /* ---------- Account ---------- */
 
 export async function changeEmailAction(_: FormState, fd: FormData): Promise<FormState> {

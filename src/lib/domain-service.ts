@@ -8,8 +8,8 @@ export type DomainStatus = "pending" | "active" | "disabled";
  * "site": main, link and other domains. "api": serves the REST API (/api/v1) only. "bio": serves bio pages only (one is used).
  * Neither api nor bio can be the default.
  */
-export type DomainPurpose = "site" | "api" | "bio";
-export const isPurpose = (v: unknown): v is DomainPurpose => v === "site" || v === "api" || v === "bio";
+export type DomainPurpose = "site" | "api" | "bio" | "mcp";
+export const isPurpose = (v: unknown): v is DomainPurpose => v === "site" || v === "api" || v === "bio" || v === "mcp";
 
 export interface DomainRow {
   id: number;
@@ -152,6 +152,7 @@ export function createDomainService({ store, check, now = () => new Date() }: Se
       if (!cur) return fail("Domain not found.");
       if (cur.purpose === "api") return fail("An API domain cannot be the default. It serves the REST API only.");
       if (cur.purpose === "bio") return fail("A bio domain cannot be the default. It serves bio pages only.");
+      if (cur.purpose === "mcp") return fail("An MCP domain cannot be the default. It serves the MCP connection only.");
       if (cur.status !== "active") return fail("Only an active domain can become the default. Run Check & activate first.");
       const all = await store.list();
       const prev = all.find((d) => d.is_default) ?? null;

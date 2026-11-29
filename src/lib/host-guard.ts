@@ -8,7 +8,7 @@ async function decide(host: string, pathname: string): Promise<{ d: HostDecision
   if (!dbConfigured()) return { d: { kind: "allow" }, appUrl: "" }; // nothing to compare against before the first setup
   const s = await getDomainState();
   return {
-    d: decideHost({ host, pathname, defaultHost: s.defaultHost, activeHosts: s.activeHosts, apiHosts: s.apiHosts, appHost: s.appHost }),
+    d: decideHost({ host, pathname, defaultHost: s.defaultHost, activeHosts: s.activeHosts, apiHosts: s.apiHosts, mcpHosts: s.mcpHosts, appHost: s.appHost }),
     appUrl: s.appUrl,
   };
 }

@@ -18,7 +18,7 @@ export async function loadSlugLists(appName?: string): Promise<SlugLists> {
       l = { reserved: by("reserved"), brands: by("brand"), sensitive: by("sensitive") };
       // The subdomain names of our own domains (link, api, ...) can never be claimed as a short name.
       const d = await getDomainState();
-      l.reserved = [...(l.reserved as string[]), ...[d.defaultHost, d.appHost, ...d.activeHosts, ...d.apiHosts].map((h) => h.split(".")[0])];
+      l.reserved = [...(l.reserved as string[]), ...[d.defaultHost, d.appHost, ...d.activeHosts, ...d.apiHosts, ...d.mcpHosts].map((h) => h.split(".")[0])];
     } catch {
       l = { reserved: DEFAULT_RESERVED_WORDS, brands: DEFAULT_BRANDS, sensitive: DEFAULT_SENSITIVE };
     }

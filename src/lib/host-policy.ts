@@ -7,12 +7,14 @@ export function normalizeHost(h: string): string {
 
 const STATIC_SEGMENTS = new Set(["_next", "uploads", "favicon.ico", "robots.txt", "sitemap.xml", "llms.txt", "icon.svg", "manifest.json", "manifest.webmanifest", ".well-known", "static", "assets"]);
 
-export type PathClass = "public" | "static" | "api" | "api-v1" | "page";
+export type PathClass = "public" | "static" | "api" | "api-v1" | "mcp" | "page";
 
 /**
  * - public: short links and bio pages (`/<slug>`, `/out/*`, the vCard download)
  * - static: assets every host may serve
  * - api-v1: the key-authenticated REST API (`/api/v1/*`)
+ * - mcp: the MCP server (`/mcp`) and the OAuth endpoints an AI app calls directly (`/oauth/token`, `/oauth/register`).
+ *   The consent screen `/oauth/authorize` is a normal page on the main domain.
  * - api: the app's own session endpoints (`/api/qr`, export, upload, sign-in) that the dashboard calls
  * - page: everything else (home, login, dashboard, admin, install, legal pages, report form)
  */
@@ -26,6 +28,8 @@ export function classifyPath(pathname: string): PathClass {
     return /^\/api\/v1(\/|$)/.test(l) ? "api-v1" : "api";
   }
   if (seg === "out") return "public";
+  if (seg === "mcp") return "mcp";
+  if (seg === "oauth" && /^\/oauth\/(token|register)\/?$/i.test(p)) return "mcp";
   if (STATIC_SEGMENTS.has(seg)) return "static";
   return isReservedRoute(seg) ? "page" : "public";
 }
@@ -40,6 +44,8 @@ export interface HostCtx {
   activeHosts: Iterable<string>;
   /** Hosts of ACTIVE domains with purpose "api". */
   apiHosts?: Iterable<string>;
+  /** Hosts of ACTIVE domains with purpose "mcp". */
+  mcpHosts?: Iterable<string>;
   /** Host of APP_URL: the main domain. Always allowed, so nobody is locked out. */
   appHost: string;
 }
@@ -67,13 +73,16 @@ export function decideHost(c: HostCtx): HostDecision {
   const main = normalizeHost(c.appHost);
   const def = normalizeHost(c.defaultHost);
   const api = new Set([...(c.apiHosts ?? [])].map(normalizeHost));
+  const mcp = new Set([...(c.mcpHosts ?? [])].map(normalizeHost));
   const site = new Set([...c.activeHosts].map(normalizeHost));
-  if (!(h === main || h === def || api.has(h) || site.has(h))) return NOT_FOUND;
+  if (!(h === main || h === def || api.has(h) || mcp.has(h) || site.has(h))) return NOT_FOUND;
   switch (classifyPath(c.pathname)) {
     case "static": return ALLOW;
     // Any active site domain may serve public content; the page then checks the exact host (see linkHostFor):
     // a link only answers on its own domain, bio pages only on the default domain.
-    case "public": return (h === def || site.has(h)) && !api.has(h) ? ALLOW : NOT_FOUND;
+    case "public": return (h === def || site.has(h)) && !api.has(h) && !mcp.has(h) ? ALLOW : NOT_FOUND;
+    // The MCP server and its token endpoints answer only on the MCP domain once one is active, otherwise on the main domain.
+    case "mcp": return mcp.size ? (mcp.has(h) ? ALLOW : NOT_FOUND) : h === main ? ALLOW : NOT_FOUND;
     // The REST API (/api/v1) is accepted ONLY on the API domain. Until an API domain is active it stays on the main
     // domain, so existing API keys keep working and nobody is locked out.
     case "api-v1": return api.size ? (api.has(h) ? ALLOW : NOT_FOUND) : h === main ? ALLOW : NOT_FOUND;
