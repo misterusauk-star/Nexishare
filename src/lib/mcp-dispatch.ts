@@ -52,7 +52,8 @@ export async function callApi(plan: ApiCallPlan, authorization: string, headers:
   if (plan.body !== undefined) { body = JSON.stringify(plan.body); h.set("content-type", "application/json"); }
   const url = `${origin}/api/v1${plan.path}${plan.query ? `?${plan.query}` : ""}`;
   const id = /\/(\d+)(?=\/|$)/.exec(plan.path)?.[1];
-  const res = await handler(new Request(url, { method: plan.method, headers: h, body }), { params: Promise.resolve(id ? { id } : {}) });
+  const params: Record<string, string> = id ? { id } : {};
+  const res = await handler(new Request(url, { method: plan.method, headers: h, body }), { params: Promise.resolve(params) });
   const contentType = res.headers.get("content-type") ?? "";
   if (/^image\/(png|jpeg|gif|webp)/.test(contentType)) {
     return { status: res.status, contentType: contentType.split(";")[0], base64: Buffer.from(await res.arrayBuffer()).toString("base64") };
