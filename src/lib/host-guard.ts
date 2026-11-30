@@ -22,7 +22,7 @@ export async function enforceHost(): Promise<void> {
   const path = h.get("x-ob-path") || "/";
   const { d, appUrl } = await decide(effectiveHost((n) => h.get(n), trustProxyEnabled()), path);
   if (d.kind === "notfound") notFound();
-  if (d.kind === "redirect") redirect(`${appUrl}${path}${h.get("x-ob-search") || ""}`);
+  if (d.kind === "redirect") redirect(`${appUrl}${d.path ?? path}${d.path ? "" : h.get("x-ob-search") || ""}`);
 }
 
 const plain404 = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -30,7 +30,7 @@ const plain404 = () => new Response("Not found", { status: 404, headers: { "Cach
 async function guardPath(host: string, pathname: string, search: string): Promise<Response | null> {
   const { d, appUrl } = await decide(host, pathname);
   if (d.kind === "notfound") return plain404();
-  if (d.kind === "redirect") return Response.redirect(`${appUrl}${pathname}${search}`, 308);
+  if (d.kind === "redirect") return Response.redirect(`${appUrl}${d.path ?? pathname}${d.path ? "" : search}`, 308);
   return null;
 }
 

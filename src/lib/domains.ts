@@ -22,6 +22,8 @@ export interface DomainState {
   mcpHosts: string[];
   /** Origin the MCP server answers on: the first active MCP domain, otherwise the main domain. */
   mcpUrl: string;
+  /** The address a person pastes into an AI app: the bare MCP domain once one is active, otherwise APP_URL + "/mcp". */
+  mcpEndpoint: string;
   /** Origin the REST API is documented on: the first active API domain, otherwise the main domain. */
   apiUrl: string;
   /** Host and origin of APP_URL. Always allowed so nobody is locked out. */
@@ -60,7 +62,7 @@ export async function getDomainState(): Promise<DomainState> {
   const hit = cache.get("s");
   if (hit) return hit;
   const a = appOrigin();
-  let state: DomainState = { defaultHost: a.host, defaultUrl: a.url, activeHosts: [a.host], linkDomains: [], bioHost: a.host, apiHosts: [], mcpHosts: [], mcpUrl: a.url, apiUrl: a.url, appHost: a.host, appUrl: a.url };
+  let state: DomainState = { defaultHost: a.host, defaultUrl: a.url, activeHosts: [a.host], linkDomains: [], bioHost: a.host, apiHosts: [], mcpHosts: [], mcpUrl: a.url, mcpEndpoint: `${a.url}/mcp`, apiUrl: a.url, appHost: a.host, appUrl: a.url };
   if (dbConfigured()) {
     try {
       if (!g.__domSeeded) { await domainService().ensureSeed(a.host); g.__domSeeded = true; }
@@ -74,7 +76,7 @@ export async function getDomainState(): Promise<DomainState> {
       state.apiHosts = active.filter((r) => r.purpose === "api").map((r) => r.hostname);
       if (state.apiHosts[0]) state.apiUrl = originFor(state.apiHosts[0]);
       state.mcpHosts = active.filter((r) => r.purpose === "mcp").map((r) => r.hostname);
-      if (state.mcpHosts[0]) state.mcpUrl = originFor(state.mcpHosts[0]);
+      if (state.mcpHosts[0]) { state.mcpUrl = originFor(state.mcpHosts[0]); state.mcpEndpoint = state.mcpUrl; } else state.mcpEndpoint = `${state.appUrl}/mcp`;
     } catch {
       /* table missing (before install/migration): keep the APP_URL fallback */
     }

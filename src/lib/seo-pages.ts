@@ -85,13 +85,16 @@ export const TOOLS: ToolMeta[] = [
 export interface MarketingPath { path: string; priority: number }
 
 /** Every marketing page path, for the sitemap, IndexNow and llms.txt. */
+import { FEATURES } from "./site-features.ts";
+
 export function marketingPaths(): MarketingPath[] {
   const out: MarketingPath[] = [
-    { path: "", priority: 1 }, { path: "/link-in-bio", priority: 0.9 }, { path: "/tools", priority: 0.8 }, { path: "/learn", priority: 0.7 }, { path: "/docs", priority: 0.8 },
+    { path: "", priority: 1 }, { path: "/link-in-bio", priority: 0.9 }, { path: "/tools", priority: 0.8 }, { path: "/learn", priority: 0.7 }, { path: "/docs", priority: 0.8 }, { path: "/features", priority: 0.9 },
     { path: "/terms", priority: 0.3 }, { path: "/privacy", priority: 0.3 },
   ];
   for (const n of Object.values(NICHES)) out.push({ path: `/link-in-bio/${n.slug}`, priority: 0.8 });
   for (const t of TOOLS) out.push({ path: `/tools/${t.slug}`, priority: 0.8 });
+  for (const f of FEATURES) out.push({ path: `/features/${f.slug}`, priority: 0.8 });
   for (const g of GUIDES) out.push({ path: `/learn/${g.slug}`, priority: 0.7 });
   return out;
 }

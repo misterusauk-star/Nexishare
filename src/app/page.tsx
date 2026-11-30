@@ -8,6 +8,7 @@ import { JsonLd, faqLd } from "@/components/json-ld";
 import { pageMeta } from "@/lib/seo";
 import { TEMPLATES } from "@/lib/templates.ts";
 import { NICHES } from "@/lib/seo-niches.ts";
+import { FEATURES, FEATURE_GROUPS } from "@/lib/site-features.ts";
 
 const FAQ = [
   { q: "What is a link in bio page?", a: "One web page that holds all your important links. You put its address in the single link field of a social profile, and visitors pick from your links there." },
@@ -15,6 +16,7 @@ const FAQ = [
   { q: "Does it track visitors?", a: "It counts clicks and unique visitors by country, device, browser and referrer. Visitor IP addresses are hashed with a daily salt and never stored." },
   { q: "Can I use my own domain?", a: "No. Custom domains are not supported: you use the domains we provide. You can put each short link on any of them." },
   { q: "Is there an API?", a: "Yes. Create an API key in the dashboard to create links, set up your page and read stats from your own code." },
+  { q: "Can I use it from an AI assistant?", a: "Yes. Add the MCP address to Claude, ChatGPT, Cursor or another MCP app, sign in, and ask it to make links, read stats or edit your page. You can disconnect any app at any time from your account." },
 ];
 
 export async function generateMetadata() {
@@ -39,7 +41,7 @@ export default async function Home() {
       <JsonLd data={[
         { "@context": "https://schema.org", "@type": "Organization", name: b.name, url: b.appUrl, ...(b.logoUrl ? { logo: b.logoUrl } : {}) },
         { "@context": "https://schema.org", "@type": "WebSite", name: b.name, url: b.appUrl },
-        { "@context": "https://schema.org", "@type": "SoftwareApplication", name: b.name, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: `${b.name} makes a link in bio page, short links and QR codes, with click analytics and an API.` },
+        { "@context": "https://schema.org", "@type": "SoftwareApplication", name: b.name, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: `${b.name} makes a link in bio page, short links and QR codes, with click analytics, an API and a connection for AI apps.`, featureList: FEATURES.map((f) => f.name) },
         faqLd(FAQ),
       ]} />
       <header className="home-head">
@@ -89,6 +91,10 @@ export default async function Home() {
           <dt>API</dt>
           <dd>Create keys in the dashboard and manage links from your own scripts. <Link href="/docs">Read the reference</Link>.</dd>
         </dl>
+        <dl>
+          <dt>AI apps</dt>
+          <dd>Connect Claude, ChatGPT or Cursor with one address and ask in plain words. Disconnect any time. <Link href="/features/ai-apps">How it works</Link>.</dd>
+        </dl>
       </div>
 
       <section className="home-more" aria-labelledby="who">
@@ -98,6 +104,15 @@ export default async function Home() {
           {TEMPLATES.slice(0, 12).map((t) => <li key={t.id}><Link href={`/link-in-bio/${NICHES[t.id].slug}`}>{NICHES[t.id].who}</Link></li>)}
           <li><Link href="/link-in-bio">All {TEMPLATES.length} templates</Link></li>
         </ul>
+        <h2 id="features">Everything it does</h2>
+        {FEATURE_GROUPS.map((g) => (
+          <div key={g}>
+            <h3>{g}</h3>
+            <ul className="feature-list">
+              {FEATURES.filter((f) => f.group === g).map((f) => <li key={f.slug}><Link href={`/features/${f.slug}`}><strong>{f.name}</strong></Link><span>{f.summary}</span></li>)}
+            </ul>
+          </div>
+        ))}
         <h2>Free tools</h2>
         <p><Link href="/tools/qr-code-generator">QR code generator</Link> (PNG and SVG) and <Link href="/tools/utm-builder">UTM link builder</Link>. They run in your browser. New to this? Read <Link href="/learn/what-is-a-link-in-bio">what a link in bio is</Link>.</p>
         <h2>Questions</h2>
@@ -107,6 +122,8 @@ export default async function Home() {
       <footer className="site-foot" style={{ marginTop: 64, padding: "24px 0" }}>
         <span>{b.footerText || b.name}</span>
         <nav aria-label="Explore">
+          <Link href="/features">Features</Link>
+          <Link href="/features/ai-apps">AI apps</Link>
           <Link href="/link-in-bio">Link in bio</Link>
           <Link href="/tools">Tools</Link>
           <Link href="/learn">Guides</Link>

@@ -11,6 +11,7 @@ export async function SiteShell({ children, wide }: { children: React.ReactNode;
       <header className="site-head">
         <Link href="/" className="brand">{b.logoUrl ? <img src={b.logoUrl} alt={b.name} height={28} /> : b.name}</Link>
         <nav className="site-links" aria-label="Explore">
+          <Link href="/features">Features</Link>
           <Link href="/link-in-bio">Link in bio</Link>
           <Link href="/tools">Tools</Link>
           <Link href="/learn">Guides</Link>
@@ -31,6 +32,8 @@ export async function SiteShell({ children, wide }: { children: React.ReactNode;
       <footer className="site-foot">
         <span>{b.footerText || `${b.name}`}</span>
         <nav aria-label="Explore more">
+          <Link href="/features">All features</Link>
+          <Link href="/features/ai-apps">AI apps (MCP)</Link>
           <Link href="/link-in-bio">Link in bio templates</Link>
           <Link href="/tools/qr-code-generator">QR code generator</Link>
           <Link href="/tools/utm-builder">UTM builder</Link>

@@ -49,7 +49,7 @@ export interface HostCtx {
   /** Host of APP_URL: the main domain. Always allowed, so nobody is locked out. */
   appHost: string;
 }
-export type HostDecision = { kind: "allow" } | { kind: "notfound" } | { kind: "redirect"; host: string };
+export type HostDecision = { kind: "allow" } | { kind: "notfound" } | { kind: "redirect"; host: string; path?: string };
 const ALLOW: HostDecision = { kind: "allow" };
 const NOT_FOUND: HostDecision = { kind: "notfound" };
 
@@ -88,7 +88,8 @@ export function decideHost(c: HostCtx): HostDecision {
     case "api-v1": return api.size ? (api.has(h) ? ALLOW : NOT_FOUND) : h === main ? ALLOW : NOT_FOUND;
     // The dashboard's own endpoints (QR, export, upload, sign-in) belong to the main domain alone.
     case "api": return h === main ? ALLOW : NOT_FOUND;
-    case "page": return h === main ? ALLOW : { kind: "redirect", host: main };
+    // Someone who opens the bare MCP address in a browser lands on the guide instead of the home page.
+    case "page": return h === main ? ALLOW : mcp.has(h) && c.pathname === "/" ? { kind: "redirect", host: main, path: "/features/ai-apps" } : { kind: "redirect", host: main };
   }
 }
 

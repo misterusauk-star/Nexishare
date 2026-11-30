@@ -111,3 +111,25 @@ test("host rules for the MCP server and OAuth endpoints", () => {
   assert.deepEqual(decideHost({ ...withMcp, host: "mcp.example.com", pathname: "/somebio" }), { kind: "notfound" });
   assert.deepEqual(decideHost({ ...withMcp, host: "example.com", pathname: "/oauth/authorize" }), { kind: "allow" });
 });
+
+test("the bare MCP address in a browser goes to the guide on the main domain", () => {
+  const c = { defaultHost: "link.example.com", activeHosts: ["link.example.com"], appHost: "example.com", mcpHosts: ["mcp.example.com"] };
+  assert.deepEqual(decideHost({ ...c, host: "mcp.example.com", pathname: "/" }), { kind: "redirect", host: "example.com", path: "/features/ai-apps" });
+  assert.deepEqual(decideHost({ ...c, host: "mcp.example.com", pathname: "/login" }), { kind: "redirect", host: "example.com" });
+});
+
+import { FEATURES, featureBySlug } from "../src/lib/site-features.ts";
+import { marketingPaths } from "../src/lib/seo-pages.ts";
+import { isReservedRoute } from "../src/lib/slug-rules.ts";
+
+test("feature pages: unique slugs, complete content, in the sitemap list, and the route names are reserved", () => {
+  assert.equal(new Set(FEATURES.map((f) => f.slug)).size, FEATURES.length);
+  for (const f of FEATURES) {
+    assert.ok(f.name && f.summary && f.answer && f.faq.length, f.slug);
+    assert.ok(f.slug === "ai-apps" || f.sections.length > 0, `${f.slug} has no content`);
+    assert.ok(f.description.length <= 200, `${f.slug} description too long`);
+    assert.ok(marketingPaths().some((p) => p.path === `/features/${f.slug}`), f.slug);
+  }
+  assert.ok(featureBySlug("ai-apps"));
+  for (const seg of ["features", "mcp", "oauth"]) assert.ok(isReservedRoute(seg), seg);
+});

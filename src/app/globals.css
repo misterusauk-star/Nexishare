@@ -710,3 +710,12 @@ a.tag-pill:hover { background: var(--sunken); }
   .docs .method { margin-right: 4px; }
   .docs h2 code, .docs h3 code { overflow-wrap: anywhere; font-size: 0.85em; }
 }
+
+/* ---- Feature pages: a ledger of rows, no cards ---- */
+.feature-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.feature-list li { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 24px; padding: 12px 0; border-bottom: 1px solid var(--line); max-width: none; }
+.feature-list a { text-decoration: none; }
+.feature-list a:hover strong, .feature-list a:focus-visible strong { text-decoration: underline; text-underline-offset: 3px; }
+.feature-list span { color: var(--muted); max-width: 62ch; }
+@media (max-width: 640px) { .feature-list li { grid-template-columns: 1fr; } }
+.seo .row { flex-wrap: wrap; margin: 16px 0; }

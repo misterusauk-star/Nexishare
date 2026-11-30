@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/site-features.ts";
 import { getBrand } from "@/lib/brand";
 import { query } from "@/lib/db";
 import { currentHost } from "@/lib/host-guard";
@@ -30,6 +31,8 @@ export async function GET() {
 
 ## Product
 - [Home](${b.appUrl}/): what ${b.name} does and how to sign up
+- [All features](${b.appUrl}/features): everything ${b.name} does
+${FEATURES.map((f) => `- [${f.name}](${b.appUrl}/features/${f.slug}): ${f.summary}`).join("\n")}
 - [API map (JSON)](${b.appUrl}/api/v1): every endpoint with its method, path and summary
 - [API reference](${b.appUrl}/docs): create and manage short links with an API key: device destinations, universal links, scheduling, click limits, tags and filters, the domains we provide (custom domains are not supported) and bulk create, with curl, JavaScript, Python, PHP, Go and Ruby examples
 - [Link in bio templates](${b.appUrl}/link-in-bio): ${Object.keys(NICHES).length} templates, one page per kind of work (${Object.values(NICHES).slice(0, 6).map((n) => n.who).join(", ")} and more)
@@ -41,7 +44,7 @@ ${GUIDES.map((g) => `- [${g.title}](${b.appUrl}/learn/${g.slug})`).join("\n")}
 ## Good to know
 - Short links live on link domains, for example ${st.linkDomains.map((d) => d.host).slice(0, 3).join(", ") || st.defaultHost}. They redirect to their destination and are not indexed.
 - Public bio pages live on ${st.bioHost}, one page per person.
-- MCP server for AI apps: ${st.mcpUrl}/mcp (sign in with OAuth or an API key).
+- MCP server for AI apps: ${st.mcpEndpoint} (sign in with OAuth or an API key).
 - The REST API base URL is ${apiBase}. It needs an API key (Authorization: Bearer ob_...), is rate limited, and has no public endpoints.
 - Sitemap: ${b.appUrl}/sitemap.xml
 - Crawlers: search engines, social preview bots and AI assistants are allowed on public pages (see robots.txt). Bio pages are announced through IndexNow.

@@ -74,10 +74,10 @@ export default async function ApiPage() {
           <h3 className="section-title" style={{ marginTop: 32 }}>Use it from an AI app</h3>
           <p className="small muted">Add this address as a custom connector or MCP server in Claude, ChatGPT, Cursor and similar apps, then sign in when asked. Apps that need a key can use one of your keys as a Bearer token.</p>
           <div className="codebox">
-            <pre className="code">{`${st.mcpUrl}/mcp`}</pre>
-            <CopyButton value={`${st.mcpUrl}/mcp`} label="Copy" className="btn btn-sm btn-ghost copy-code" />
+            <pre className="code">{st.mcpEndpoint}</pre>
+            <CopyButton value={st.mcpEndpoint} label="Copy" className="btn btn-sm btn-ghost copy-code" />
           </div>
-          <p className="small"><Link href="/dashboard/account#ai-apps">Connected AI apps and Disconnect</Link> · <Link href="/docs#mcp">MCP guide</Link></p>
+          <p className="small"><Link href="/dashboard/account#ai-apps">Connected AI apps and Disconnect</Link> · <Link href="/features/ai-apps">Full MCP guide</Link></p>
           <h3 className="section-title" style={{ marginTop: 32 }}>Try your key</h3>
           <p className="small muted">Paste your key in place of <code>ob_your_key</code>. A list of your links means it works.</p>
           <div className="codebox">

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { authApi } from "@/lib/api";
 import { getBrand } from "@/lib/brand";
 import { getDomainState } from "@/lib/domains";
-import { guardRequest } from "@/lib/host-guard";
+import { guardApi } from "@/lib/host-guard";
 import { buildTools, handleRpc, type RpcRequest, type RpcResponse } from "@/lib/mcp.ts";
 import { callApi } from "@/lib/mcp-dispatch";
 import { CORS, json, preflight } from "@/lib/mcp-http";
@@ -14,7 +14,8 @@ const tools = buildTools();
 
 /** MCP over Streamable HTTP (JSON responses). Signed in with an API key or an OAuth token (which is an API key). */
 export async function POST(req: Request) {
-  const blocked = await guardRequest(req);
+  // guardApi reads the path from the x-ob-path header, which is /mcp even when the call came to the bare domain (see middleware).
+  const blocked = await guardApi();
   if (blocked) return blocked;
   const st = await getDomainState();
   const a = await authApi(req, { outer: true });
