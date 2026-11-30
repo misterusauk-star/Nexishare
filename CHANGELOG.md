@@ -5,6 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Changed
+- A link can no longer have device destinations and country routes together. The edit page shows only the one in use, and the create, update and `PUT /links/{id}/geo` calls reject the mix with a clear message. Links that already had both show a warning until one side is cleared.
 - Links: the "Different destinations by device" fields are gone from the create form, and from the link page unless that link already uses device destinations (universal links keep them). The expired-link redirect stays as its own field. Links that already have device destinations keep working, and the API still accepts the device fields.
 - Docs on phones: fixed the page growing wider than the screen (a long code sample stretched the whole layout), doubled side padding, and a header that did not fit.
 - Phones and tablets: the menu drawer has a Close button, closes on a tap outside, on Escape and after choosing a page, and the page behind no longer scrolls. Docs get a scrolling section strip at the top. In the bio editor, block rows wrap so titles stay readable and every button stays tappable.

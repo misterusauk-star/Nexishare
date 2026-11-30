@@ -18,7 +18,7 @@ export const NAMES: Record<string, { name: string; hint?: string }> = {
   "GET /links/{id}/routes": { name: "get_link_device_routes" },
   "GET /links/{id}/qr": { name: "get_link_qr", hint: "query: format (svg|png), size." },
   "GET /links/{id}/geo": { name: "get_link_country_routes" },
-  "PUT /links/{id}/geo": { name: "set_link_country_routes", hint: "body: routes: [{country:'US', url:'https://...'}]. Replaces all routes; an empty list removes them." },
+  "PUT /links/{id}/geo": { name: "set_link_country_routes", hint: "body: routes: [{country:'US', url:'https://...'}]. Replaces all routes; an empty list removes them. A link cannot have both device URLs and country routes." },
   "POST /links/{id}/check": { name: "check_link_destination" },
   "POST /links/bulk": { name: "create_links_bulk", hint: "body: links: [ {target_url, slug?, title?}, ... ] up to 50." },
   "POST /links/bulk/action": { name: "bulk_link_action", hint: "body: ids: [..] up to 200, action: enable|disable|delete." },

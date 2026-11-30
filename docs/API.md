@@ -191,7 +191,7 @@ Status `201` if at least one link was created, `422` if none. The daily limit co
 
 ## Country routes, destination health, weekly report (migration 017)
 
-- `GET /links/{id}/geo` lists `[{country, url}]`; `PUT /links/{id}/geo` with `{"routes": [...]}` replaces them (2-letter codes, up to 10, each address checked like a destination; `[]` removes all). Link JSON has `geo`. A country route wins over a device URL.
+- `GET /links/{id}/geo` lists `[{country, url}]`; `PUT /links/{id}/geo` with `{"routes": [...]}` replaces them (2-letter codes, up to 10, each address checked like a destination; `[]` removes all). Link JSON has `geo`. A link uses either country routes or device URLs, never both (422 with a message if you try to mix them).
 - The country comes from a CDN header (Cloudflare, Vercel) or, without a CDN, from an ipinfo.io token the administrator saves in Admin > Security (or `GEOIP_TOKEN` in the environment). Unknown country = normal destination.
 - Limits (admin can change them site-wide or per account): 10 countries per link and 20 links with country routes by default; 20 manual checks per hour. `POST /links` also accepts `geo_routes` (same list). Over a limit: 422 (routes) or 429 (checks) naming it.
 - `GET /account/limits` returns your limits with usage: request limits, links, keys, `country_routes_per_link`, `links_with_country_routes`, `manual_checks_per_hour` (`null` = no limit).

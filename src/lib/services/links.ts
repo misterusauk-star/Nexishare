@@ -16,6 +16,7 @@ import { clicksExhausted, MAX_CLICK_LIMIT } from "../click-limit";
 import { firstDeviceUrl } from "../smart-link";
 import { countLinks, limitsFor } from "../user-limits";
 import { storeGeoRoutes, validateGeoRoutes } from "./linkops";
+import { DEVICE_GEO_CONFLICT, GEO_DEVICE_CONFLICT } from "../geo-routes.ts";
 import { addTag, cleanTagFilter, parseTags, removeTag, tagsFromColumn, tagsToColumn } from "../tags";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; errors: Record<string, string> };
@@ -121,6 +122,11 @@ async function resolveDomain(v: { domain_id?: number | null; domain?: string | n
   return { ok: true, id: null };
 }
 
+/** True when any device destination (iOS, Android, Windows, Mac, Linux) is set. */
+function deviceUrlsOf(u: Record<string, unknown>): boolean {
+  return !!(u.ios_url || u.android_url || u.windows_url || u.mac_url || u.linux_url);
+}
+
 const EXTRA_URLS = ["ios_url", "android_url", "windows_url", "mac_url", "linux_url", "expired_url"] as const;
 
 /** Checks the optional extra destinations with the same rules as the main one. Empty means "none". */
@@ -190,6 +196,7 @@ export async function createLink(userId: number, ownHost: string, raw: unknown):
       geoClean = g.data;
     } catch { return { ok: false, errors: { geo_routes: "Country routes need a database update. The administrator can press Run database updates in Admin > Domains." } }; }
   }
+  if (geoClean.length && deviceUrlsOf(extras.urls)) return { ok: false, errors: { geo_routes: GEO_DEVICE_CONFLICT } };
   // Universal link: no destination of its own, only device URLs. The first device URL is stored as the base destination.
   const deviceUrl = firstDeviceUrl(extras.urls as never);
   const universal = !v.target_url && !!deviceUrl;
@@ -266,6 +273,8 @@ export async function updateLink(userId: number, id: number, ownHost: string, ra
     const extras = await checkExtras(Object.fromEntries(EXTRA_URLS.filter((k) => k in (raw as object)).map((k) => [k, v[k] ?? ""])), ownHost);
     if (!extras.ok) return { ok: false, errors: extras.errors };
     for (const [k, val] of Object.entries(extras.urls)) { sets.push(`${k} = ?`); vals.push(val); }
+    const mergedAll = { ios_url: cur.ios_url, android_url: cur.android_url, windows_url: cur.windows_url, mac_url: cur.mac_url, linux_url: cur.linux_url, ...extras.urls };
+    if (deviceUrlsOf(mergedAll) && cur.has_geo) return { ok: false, errors: { ios_url: DEVICE_GEO_CONFLICT } };
     if (cur.universal && !v.target_url) {
       // A universal link keeps at least one device URL; its base destination follows the first one.
       const merged = { ios_url: cur.ios_url, android_url: cur.android_url, windows_url: cur.windows_url, mac_url: cur.mac_url, linux_url: cur.linux_url, ...extras.urls };

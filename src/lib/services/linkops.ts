@@ -9,7 +9,7 @@ import { ownHostList } from "../domains";
 import { assessDestination } from "./safety";
 import { busiestHour } from "../hours.ts";
 import { classify, isPrivateIp, nextHealth, type CheckResult, type Health } from "../link-health.ts";
-import { GEO_MAX, parseGeoRoutes, type GeoRoute } from "../geo-routes.ts";
+import { GEO_DEVICE_CONFLICT, GEO_MAX, parseGeoRoutes, type GeoRoute } from "../geo-routes.ts";
 import { limitsFor } from "../user-limits";
 import { buildReport, isQuietWeek } from "../report.ts";
 import type { Result } from "./links";
@@ -52,6 +52,10 @@ export async function storeGeoRoutes(linkId: number, routes: GeoRoute[]): Promis
 export async function setGeoRoutes(userId: number, linkId: number, ownHost: string, input: unknown): Promise<Result<GeoRoute[]>> {
   const v = await validateGeoRoutes(userId, ownHost, input, linkId);
   if (!v.ok) return v;
+  if (v.data.length) {
+    const l = await queryOne<{ d: number }>("SELECT (universal = 1 OR ios_url IS NOT NULL OR android_url IS NOT NULL OR windows_url IS NOT NULL OR mac_url IS NOT NULL OR linux_url IS NOT NULL) AS d FROM links WHERE id = ?", [linkId]);
+    if (l?.d) return { ok: false, errors: { routes: GEO_DEVICE_CONFLICT } };
+  }
   await storeGeoRoutes(linkId, v.data);
   return v;
 }

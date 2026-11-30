@@ -31,6 +31,15 @@ export function parseGeoRoutes(input: unknown, max = GEO_MAX): { ok: true; route
   return { ok: true, routes };
 }
 
+export const GEO_DEVICE_CONFLICT = "A link uses either device destinations or country routes, not both. Remove the device destinations first.";
+export const DEVICE_GEO_CONFLICT = "A link uses either device destinations or country routes, not both. Remove the country routes first.";
+
+/** One link never has device destinations and country routes together. Returns which message applies, or null when the mix is fine. */
+export function routingConflict(hasDevice: boolean, hasGeo: boolean, adding: "device" | "geo"): string | null {
+  if (!hasDevice || !hasGeo) return null;
+  return adding === "geo" ? GEO_DEVICE_CONFLICT : DEVICE_GEO_CONFLICT;
+}
+
 /** The route for this visitor's country, or null when there is none (or the country is unknown). */
 export function pickGeo(routes: GeoRoute[], country: string | null | undefined): string | null {
   if (!country) return null;

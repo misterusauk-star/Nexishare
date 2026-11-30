@@ -78,7 +78,7 @@ export default async function LinkDetail({ params, searchParams }: { params: Pro
             {showDevice && (
               <details className="utm" open>
                 <summary className="small link-like">Different destinations by device</summary>
-                <p className="small muted">Visitors on these devices go to their own page. Clear a field to stop sending that device elsewhere.</p>
+                <p className="small muted">Visitors on these devices go to their own page. Clear a field to stop sending that device elsewhere. Device destinations cannot be mixed with country routes.</p>
               <Field label="iPhone and iPad destination" name="ios_url" type="url" placeholder="https://apps.apple.com/app/..." defaultValue={link.ios_url ?? ""} maxLength={2048} />
               <Field label="Android destination" name="android_url" type="url" placeholder="https://play.google.com/store/apps/..." defaultValue={link.android_url ?? ""} maxLength={2048} />
               <Field label="Windows destination" name="windows_url" type="url" placeholder="https://example.com/download/windows" defaultValue={link.windows_url ?? ""} maxLength={2048} />
@@ -126,10 +126,15 @@ export default async function LinkDetail({ params, searchParams }: { params: Pro
             </>
           )}
           <div className="section-title" style={{ marginTop: 32 }}><h2>Country routes</h2></div>
-          <p className="small muted">Send visitors from a country to their own page, for example a local shop. Everyone else goes to the normal destination. A country route wins over a device destination. The country comes from {geoSource}. When it cannot be found, visitors get the normal destination.{!geoOn && " Country detection is not set up on this server yet: the administrator can add a token in Admin > Security."}{geoUse && ` Your limits: ${geoUse.routes_per_link_limit} countries per link${geoUse.links_with_routes_limit != null ? `, country routes on ${geoUse.links_with_routes_limit.toLocaleString("en-US")} links (${geoUse.links_with_routes.toLocaleString("en-US")} used)` : ""}.`}</p>
-          <ActionForm action={saveGeoAction.bind(null, link.id)} submit="Save country routes" pendingLabel="Saving...">
-            <Field label="Routes" name="routes" textarea rows={4} defaultValue={geoToText(geo)} placeholder={"PK https://example.com/pk\nUS https://example.com/us"} hint="One per line: a two-letter country code, a space, a web address. Up to 10. Leave empty to remove all." />
-          </ActionForm>
+          <p className="small muted">Send visitors from a country to their own page, for example a local shop. Everyone else goes to the normal destination. A link uses either device destinations or country routes, never both. The country comes from {geoSource}. When it cannot be found, visitors get the normal destination.{!geoOn && " Country detection is not set up on this server yet: the administrator can add a token in Admin > Security."}{geoUse && ` Your limits: ${geoUse.routes_per_link_limit} countries per link${geoUse.links_with_routes_limit != null ? `, country routes on ${geoUse.links_with_routes_limit.toLocaleString("en-US")} links (${geoUse.links_with_routes.toLocaleString("en-US")} used)` : ""}.`}</p>
+          {showDevice && geo.length > 0 && <div className="notice bad">This link has both device destinations and country routes, so neither works reliably. Clear all the device fields on the left, or remove every country route below, then save.</div>}
+          {showDevice && geo.length === 0 ? (
+            <p className="small muted">This link uses device destinations. To use country routes instead, clear all the device fields on the left and save.</p>
+          ) : (
+            <ActionForm action={saveGeoAction.bind(null, link.id)} submit="Save country routes" pendingLabel="Saving...">
+              <Field label="Routes" name="routes" textarea rows={4} defaultValue={geoToText(geo)} placeholder={"PK https://example.com/pk\nUS https://example.com/us"} hint="One per line: a two-letter country code, a space, a web address. Up to 10. Leave empty to remove all." />
+            </ActionForm>
+          )}
           <div className="section-title" style={{ marginTop: 32 }}><h2>QR code</h2></div>
           <QrPanel slug={link.slug} />
         </section>

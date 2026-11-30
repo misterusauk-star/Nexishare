@@ -89,7 +89,7 @@ export const FEATURES: Feature[] = [
     answer: "One short link can go to a different page depending on the visitor's country.",
     updated: "2026-11-29", start: { label: "Open your links", href: "/dashboard/links" },
     sections: [
-      { h: "How it works", p: ["Add country routes to a link, for example US to your US shop and DE to your German page. Everyone else goes to the normal destination. A country route wins over a device destination."], list: ["Add routes when you create a link or later on the link's page.", "Limits apply per account (countries per link, links with routes); the numbers are on your API page and in GET /account/limits.", "Available in the API: GET and PUT /links/{id}/geo."] },
+      { h: "How it works", p: ["Add country routes to a link, for example US to your US shop and DE to your German page. Everyone else goes to the normal destination. A link uses either country routes or device destinations, never both."], list: ["Add routes when you create a link or later on the link's page.", "Limits apply per account (countries per link, links with routes); the numbers are on your API page and in GET /account/limits.", "Available in the API: GET and PUT /links/{id}/geo."] },
       { h: "Country detection", p: ["The country comes from the network's header when there is one, otherwise from a lookup the administrator configures. If it cannot be told, the visitor gets the normal destination."] },
     ],
     faq: [{ q: "What if the country is unknown?", a: "The visitor goes to the link's normal destination, so nobody sees an error." }],
