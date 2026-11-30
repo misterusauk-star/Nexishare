@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeBlockType } from "../block-types.ts";
 import { exec, query, queryOne } from "../db";
 import { checkTargetUrl, isBlocked, safeImageUrl, fieldErrors } from "../validation";
 import { SOCIALS, THEMES, type PageCustom, type Socials } from "../themes";
@@ -138,7 +139,8 @@ export async function saveBlock(
   const p = blockSchema.safeParse(raw);
   if (!p.success) return { ok: false, errors: fieldErrors(p.error) };
   const v = p.data;
-  if (!allowedTypes.includes(v.type)) return { ok: false, errors: { type: "This block type is not available." } };
+  v.type = normalizeBlockType(v.type);
+  if (!allowedTypes.includes(v.type)) return { ok: false, errors: { type: `This block type is not available. Use one of: ${allowedTypes.join(", ")}.` } };
   let url: string | null = null;
   if (v.type === "link" || v.type === "embed" || v.type === "product") {
     if (v.url || v.type !== "product") {

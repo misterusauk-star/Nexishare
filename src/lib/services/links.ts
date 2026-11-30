@@ -404,12 +404,13 @@ export async function takeClick(id: number): Promise<boolean> {
 }
 
 /** A copy of a link with a new random short name. The password is not copied (only its hash is stored); everything else is. */
-export async function duplicateLink(userId: number, id: number, ownHost: string, isAdmin = false): Promise<Result<LinkRow>> {
+export async function duplicateLink(userId: number, id: number, ownHost: string, isAdmin = false, slug?: string | null): Promise<Result<LinkRow>> {
   const l = await getLinkForUser(userId, id, isAdmin);
   if (!l) return { ok: false, errors: { form: "Link not found." } };
   const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
   return createLink(userId, ownHost, {
     target_url: l.universal ? undefined : l.target_url,
+    slug: slug || undefined,
     title: l.title ? `${l.title} (copy)`.slice(0, 160) : null,
     domain_id: l.domain_id ?? null,
     ios_url: l.ios_url ?? null, android_url: l.android_url ?? null, windows_url: l.windows_url ?? null,

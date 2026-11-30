@@ -165,7 +165,7 @@ Status `201` if at least one link was created, `422` if none. The daily limit co
 
 ## Duplicate, bulk actions and device routes
 
-- `POST /links/{id}/duplicate`: copies a link with a new random short name (201). Everything is copied except the password. Counts toward the daily link limit.
+- `POST /links/{id}/duplicate`: copies a link with a new random short name, or the one you send as `{"slug": "my-copy"}` (201; a taken or blocked name is a 422). Everything is copied except the password. Counts toward the daily link limit.
 - `POST /links/bulk/action`: `{"action": "enable" | "disable" | "delete", "ids": [1, 2, 3]}`, up to 200 ids. Returns `done`, `failed` and one `{id, ok}` per id.
 - `POST /links/bulk/tag`: `{"action": "add_tag" | "remove_tag", "tag": "summer", "ids": [1, 2, 3]}`, up to 200 ids, one tag per call. Returns `done`, `failed` and one `{id, ok}` per id. A link with 5 tags already, or not yours, gives `ok: false`.
 - `GET /links/{id}/routes`: where each device ends up (`ios`, `android`, `windows`, `macos`, `linux`, `other`) with `source` = `device`, `default` or `chooser`. `url` is `null` for a universal link's chooser page.
@@ -201,7 +201,7 @@ Status `201` if at least one link was created, `422` if none. The daily limit co
 
 ## Signups, polls and saved copies (migration 016)
 
-- Block types `subscribe` (email signup; optional `title`, `description`, `button`) and `poll` (`title` = question, `options` = 2-6 as a list or one per line, each up to 60 characters). Both follow the Phase 2 switch. Block JSON has `options` (list or `null`).
+- Block types `subscribe` (email signup; optional `title`, `description`, `button`) and `poll` (`title` = question, `options` = 2-6 as a list or one per line, each up to 60 characters). Both follow the Phase 2 switch. `signup`, `email` and `newsletter` are accepted as names for `subscribe`. Block JSON has `options` (list or `null`).
 - `GET /page/subscribers`: `{id, email, block_id, created_at}`, `limit` (max 100) and `page`, `meta.total`. `?format=csv` returns every address as CSV. `DELETE /page/subscribers/{id}`: removes one (404 if not yours).
 - `GET /page/blocks/{id}/votes`: `{total, options: [{label, votes, percent}]}`. 422 when the block is not a poll. One vote per visitor (a hash of address and browser).
 - `GET /page/snapshots`, `POST /page/snapshots` (`label` optional, 201), `DELETE /page/snapshots/{id}`, `POST /page/snapshots/{id}/restore` -> `{restored, skipped, removed}`. A copy holds profile, look, social icons and all blocks; the newest 10 are kept. Restore updates existing blocks in place (click counts stay), re-adds deleted ones, removes newer ones, and skips blocks that fail today's checks.
