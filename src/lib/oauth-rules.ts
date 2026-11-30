@@ -1,5 +1,10 @@
 /** Pure OAuth 2.1 helpers for the MCP connection: PKCE, redirect URI rules, client registration checks. */
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+
+/** 32 hex characters, which is what the CHAR(32) column holds. */
+export const newClientId = () => randomBytes(16).toString("hex");
+/** Accepts the current format and shorter ids from the first release (22 URL-safe characters). */
+export const isClientId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{16,32}$/.test(v);
 
 /** S256 only: base64url(sha256(verifier)) must equal the challenge sent at authorize time. */
 export function pkceMatches(verifier: string, challenge: string): boolean {

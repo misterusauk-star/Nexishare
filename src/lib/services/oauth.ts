@@ -1,17 +1,17 @@
 import { exec, query, queryOne } from "../db";
 import { randomToken, sha256 } from "../crypto";
-import { pkceMatches, redirectAllowed } from "../oauth-rules.ts";
+import { isClientId, newClientId, pkceMatches, redirectAllowed } from "../oauth-rules.ts";
 
 export interface OAuthClient { client_id: string; name: string; redirect_uris: string[] }
 
 export async function createClient(name: string, redirectUris: string[]): Promise<string> {
-  const id = randomToken(16);
+  const id = newClientId();
   await exec("INSERT INTO oauth_clients (client_id, name, redirect_uris) VALUES (?, ?, ?)", [id, name, JSON.stringify(redirectUris)]);
   return id;
 }
 
 export async function getClient(id: string): Promise<OAuthClient | null> {
-  if (!/^[a-f0-9]{32}$/i.test(id)) return null;
+  if (!isClientId(id)) return null;
   const r = await queryOne<{ client_id: string; name: string; redirect_uris: string }>("SELECT client_id, name, redirect_uris FROM oauth_clients WHERE client_id = ?", [id]);
   if (!r) return null;
   try { return { client_id: r.client_id, name: r.name, redirect_uris: JSON.parse(r.redirect_uris) as string[] }; } catch { return null; }

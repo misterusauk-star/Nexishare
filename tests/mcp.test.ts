@@ -133,3 +133,10 @@ test("feature pages: unique slugs, complete content, in the sitemap list, and th
   assert.ok(featureBySlug("ai-apps"));
   for (const seg of ["features", "mcp", "oauth"]) assert.ok(isReservedRoute(seg), seg);
 });
+
+import { newClientId, isClientId } from "../src/lib/oauth-rules.ts";
+test("client ids fit the CHAR(32) column and pass the lookup check", () => {
+  for (let i = 0; i < 20; i++) { const id = newClientId(); assert.equal(id.length, 32); assert.ok(isClientId(id)); }
+  assert.ok(isClientId("AbCdEfGhIjKlMnOpQrStUv")); // 22 characters from the first release
+  assert.ok(!isClientId("short") && !isClientId("x".repeat(33)) && !isClientId("a b"));
+});
