@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getBrand } from "@/lib/brand";
 import { SiteShell } from "@/components/site-shell";
