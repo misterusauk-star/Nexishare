@@ -289,6 +289,7 @@ export default async function Docs() {
           <a href="#templates">Templates and icons</a>
           <span className="nav-group">Account and extras</span>
           <a href="#account-limits">Your limits</a>
+          <a href="#ai-credits">AI assistant credits</a>
           <a href="#notifications">Report and alerts</a>
           <a href="#mcp">MCP for AI apps</a>
           <a href="#domains">Domains</a>
@@ -817,6 +818,12 @@ curl -X POST ${base}/page/snapshots/3/restore -H "Authorization: Bearer ob_your_
             <h2>Your limits</h2>
             <p><code>GET /account/limits</code> shows what your account may do and how much it uses: API requests per minute (per key) and per day, links, active keys, country routes per link and links with country routes, and manual destination checks per hour. Bulk create takes 50 links, bulk actions 200. A limit of <code>null</code> means no limit. Going over one answers <code>422</code> or <code>429</code> with a message that names it. The administrator sets site-wide values and can override them per account (Admin &gt; Security, Admin &gt; Users).</p>
             <Code>{`curl ${base}/account/limits -H "Authorization: Bearer ob_your_key"`}</Code>
+          </section>
+
+          <section id="ai-credits">
+            <h2>AI assistant credits</h2>
+            <p>The assistant in your dashboard (<strong>Assistant</strong>) chats in plain words and does the work through the same tools as the API and MCP, as you, with your permissions. Each message costs a number of credits that the administrator sets per agent; a message that fails because of the AI provider is refunded. <code>GET /account/ai</code> returns <code>available</code>, <code>credits</code> (<code>null</code> for administrators, who are not charged), <code>credits_per_message</code> and the <code>agent</code> name. The administrator adds agents (Anthropic, or any OpenAI-compatible service with your own key) and gives credits in Admin &gt; AI assistant. Needs migration 022.</p>
+            <Code>{`curl ${base}/account/ai -H "Authorization: Bearer ob_your_key"`}</Code>
           </section>
 
           <section id="mcp">

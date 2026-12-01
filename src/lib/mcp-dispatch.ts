@@ -1,4 +1,5 @@
 import { routeFileFor } from "@/lib/api-index";
+import { grantInternal } from "@/lib/internal-grant.ts";
 import type { ApiCallPlan, ApiResult } from "@/lib/mcp.ts";
 
 /**
@@ -8,6 +9,7 @@ import type { ApiCallPlan, ApiResult } from "@/lib/mcp.ts";
  */
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 export const ROUTE_LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {
+  "account/ai/route.ts": () => import("@/app/api/v1/account/ai/route"),
   "account/limits/route.ts": () => import("@/app/api/v1/account/limits/route"),
   "account/notifications/route.ts": () => import("@/app/api/v1/account/notifications/route"),
   "domains/route.ts": () => import("@/app/api/v1/domains/route"),
@@ -38,7 +40,7 @@ export const ROUTE_LOADERS: Record<string, () => Promise<Record<string, unknown>
   "stats/route.ts": () => import("@/app/api/v1/stats/route"),
 };
 
-export async function callApi(plan: ApiCallPlan, authorization: string, headers: Headers, origin: string): Promise<ApiResult> {
+export async function callApi(plan: ApiCallPlan, authorization: string | { userId: number }, headers: Headers, origin: string): Promise<ApiResult> {
   const file = routeFileFor(plan.path.replace(/\/\d+(?=\/|$)/g, "/{id}"));
   const load = ROUTE_LOADERS[file];
   if (!load) return { status: 404, contentType: "application/json", text: JSON.stringify({ error: { message: "Unknown endpoint." } }) };
@@ -46,14 +48,16 @@ export async function callApi(plan: ApiCallPlan, authorization: string, headers:
   const handler = mod[plan.method] as Handler | undefined;
   if (!handler) return { status: 405, contentType: "application/json", text: JSON.stringify({ error: { message: "Method not allowed." } }) };
   const h = new Headers(headers);
-  h.set("authorization", authorization);
+  if (typeof authorization === "string") h.set("authorization", authorization); else h.delete("authorization");
   h.delete("content-length");
   let body: string | undefined;
   if (plan.body !== undefined) { body = JSON.stringify(plan.body); h.set("content-type", "application/json"); }
   const url = `${origin}/api/v1${plan.path}${plan.query ? `?${plan.query}` : ""}`;
   const id = /\/(\d+)(?=\/|$)/.exec(plan.path)?.[1];
   const params: Record<string, string> = id ? { id } : {};
-  const res = await handler(new Request(url, { method: plan.method, headers: h, body }), { params: Promise.resolve(params) });
+  const req = new Request(url, { method: plan.method, headers: h, body });
+  if (typeof authorization !== "string") grantInternal(req, authorization.userId);
+  const res = await handler(req, { params: Promise.resolve(params) });
   const contentType = res.headers.get("content-type") ?? "";
   if (/^image\/(png|jpeg|gif|webp)/.test(contentType)) {
     return { status: res.status, contentType: contentType.split(";")[0], base64: Buffer.from(await res.arrayBuffer()).toString("base64") };

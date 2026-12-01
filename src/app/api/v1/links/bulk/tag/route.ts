@@ -12,7 +12,8 @@ export async function POST(req: Request) {
   const a = await authApi(req);
   if ("res" in a) return a.res;
   const body = await jsonBody(req);
-  const op = body?.action;
+  // Older tool descriptions said `remove` (boolean): still understood when `action` is missing.
+  const op = body?.action ?? (typeof body?.remove === "boolean" ? (body.remove ? "remove_tag" : "add_tag") : undefined);
   const ids = body?.ids;
   if (op !== "add_tag" && op !== "remove_tag") return apiError(422, 'action must be "add_tag" or "remove_tag".', { fields: { action: "Choose add_tag or remove_tag." } });
   if (!Array.isArray(ids) || ids.length === 0 || !ids.every((x) => typeof x === "number")) return apiError(400, 'Send {"ids": [1, 2, 3]} with at least one numeric id.');

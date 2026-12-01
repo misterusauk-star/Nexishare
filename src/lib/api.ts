@@ -9,6 +9,7 @@ import { READ_ONLY_MESSAGE, methodAllowed } from "./key-access";
 import { fromHeaders } from "./request";
 import { linkState, type LinkRow } from "./services/links";
 import { linkHost, linkUrl, type DomainState } from "./domains";
+import { internalUserId } from "./internal-grant.ts";
 
 export interface ApiUser { id: number; username: string | null; role: "super_admin" | "user"; keyId: number }
 
@@ -23,6 +24,13 @@ export const num = (v: string | undefined | null, d: number) => (Number.isFinite
  * Returns either the user or a ready-made error response.
  */
 export async function authApi(req: Request, opts: { outer?: boolean } = {}): Promise<{ user: ApiUser } | { res: NextResponse }> {
+  // The AI assistant calls these handlers in-process for the signed-in user. No key is involved; credits are its limit.
+  const internal = internalUserId(req);
+  if (internal !== null) {
+    const u = await queryOne<{ id: number; username: string | null; role: "super_admin" | "user"; status: string }>("SELECT id, username, role, status FROM users WHERE id = ?", [internal]);
+    if (!u || u.status !== "active") return { res: apiError(401, "Your account is not active.") };
+    return { user: { id: u.id, username: u.username, role: u.role, keyId: 0 } };
+  }
   const info = fromHeaders(req.headers);
   // Throttle key guessing per IP before touching the key table.
   if (!(await rateLimit(`api:ip:${ipHash(info.ip)}`, 600, 60))) {

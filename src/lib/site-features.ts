@@ -158,6 +158,23 @@ export const FEATURES: Feature[] = [
     ],
   },
   {
+    slug: "assistant", name: "AI assistant", group: "Build on it",
+    summary: "Chat inside your dashboard. It creates links and edits your bio page. Used by credits.",
+    title: "AI assistant in your dashboard",
+    description: "Ask in plain words and the assistant creates short links, edits your bio page and reads your stats. The site owner adds the AI agent and gives credits.",
+    answer: "Open Assistant in the dashboard, write what you want done, and it does it with the same tools as the API. Each message uses credits.",
+    updated: "2026-12-01", start: { label: "Open the assistant", href: "/dashboard/assistant" },
+    sections: [
+      { h: "What it does", p: ["Write a request such as \"make a short link for my shop and call it summer\" or \"which links are not working?\". The assistant looks things up and makes the change for you, using the same tools as the API, with your permissions."], list: ["Create and edit links, tags and country routes.", "Change your bio page and its blocks.", "Read your stats and broken-link report.", "It never deletes. Deleting stays a button in the dashboard."] },
+      { h: "Credits", p: ["Each message uses credits. The number is set by the site owner for each agent, and your balance is on the Assistant page. A message that fails because of the AI provider is refunded."] },
+    ],
+    faq: [
+      { q: "What does it cost?", a: "Each message uses the number of credits the site owner set for the agent. If the AI provider fails, the credits come back." },
+      { q: "Can it delete my links?", a: "No. It tells you to delete in the dashboard, so text it reads can never talk it into deleting." },
+      { q: "Whose AI is it?", a: "The site owner adds an agent with their own provider key (Anthropic or an OpenAI-compatible service). Your chats are not saved after you leave the page." },
+    ],
+  },
+  {
     slug: "accounts-and-admin", name: "Accounts and admin controls", group: "Run the site",
     summary: "One account per email, sign in with Google or a password, themes, limits, user tools.",
     title: "Accounts, sign-in and admin controls",

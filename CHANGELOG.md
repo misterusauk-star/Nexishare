@@ -4,9 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+- AI assistant: a chat page in the dashboard that uses the same tools as the API and MCP, as the signed-in user. It cannot delete. Super admins add agents (Anthropic or any OpenAI-compatible service, own key, stored encrypted) under Admin > AI assistant, set starting credits and give credits per account. Each message costs credits (refunded if the provider fails); super admins are not charged. `GET /account/ai` shows your credits. Needs migration 022.
+
 ### Fixed
 - `POST /links/{id}/duplicate` now uses the `slug` you send instead of always picking a random one.
 - Bio blocks accept `signup`, `email` and `newsletter` as names for the `subscribe` block, and the "block type not available" error lists the valid types.
+- `POST /links/bulk/tag` also understands the old `remove` boolean when `action` is missing.
 - MCP tool hints for `bulk_tag_links` (`action`: `add_tag` or `remove_tag`) and `add_bio_block` now match the real API.
 
 ### Changed
