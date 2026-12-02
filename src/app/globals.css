@@ -733,3 +733,20 @@ a.tag-pill:hover { background: var(--sunken); }
 .chat-form { display: flex; gap: 12px; align-items: flex-end; }
 .chat-form textarea { flex: 1; min-width: 0; resize: vertical; }
 @media (max-width: 860px) { .chat-form { flex-direction: column; align-items: stretch; } .chat-form .btn { min-height: 44px; } }
+
+/* AI assistant: saved chats */
+.chat-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; align-items: start; max-width: 1040px; }
+.chat-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.chat-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.chat-list li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.chat-list li.on { background: var(--sunken); }
+.chat-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 10px 4px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.chat-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-tools { display: flex; gap: 0; flex: none; }
+.chat-tools .btn-icon { min-width: 28px; min-height: 28px; padding: 4px; }
+.chat-layout .chat { max-width: none; min-width: 0; }
+@media (max-width: 860px) {
+  .chat-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .chat-list { max-height: 220px; overflow-y: auto; }
+  .chat-tools .btn-icon { min-width: 44px; min-height: 44px; }
+}

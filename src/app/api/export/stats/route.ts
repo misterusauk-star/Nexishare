@@ -5,6 +5,7 @@ import { getStats } from "@/lib/analytics";
 import { toCsv } from "@/lib/csv";
 import { rateLimit } from "@/lib/ratelimit";
 import { guardApi } from "@/lib/host-guard";
+import { analyticsAccess } from "@/lib/services/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
   if (!phase2Enabled()) return new NextResponse("Not found", { status: 404 });
   const u = await currentUser();
   if (!u) return new NextResponse("Sign in first", { status: 401 });
+  if (!(await analyticsAccess(u.id)).detailedAnalytics) return new NextResponse("CSV export is part of the paid plans.", { status: 403 });
   if (!(await rateLimit(`export:${u.id}`, 20, 600))) return new NextResponse("Too many exports. Try again in a few minutes.", { status: 429 });
 
   const q = req.nextUrl.searchParams;

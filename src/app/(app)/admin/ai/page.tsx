@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { PROVIDERS, PROVIDER_LABELS, DEFAULT_BASE } from "@/lib/ai-rules.ts";
 import { ActionForm, ActionButton, ConfirmButton, Field } from "@/components/client";
-import { listAgents, recentCreditsAll, signupCredits, type AgentRow } from "@/lib/services/ai";
-import { deleteAgentAction, grantCreditsAction, makeDefaultAgentAction, saveAgentAction, saveSignupCreditsAction } from "@/app/actions/ai-admin";
+import { listAgents, recentCreditsAll, type AgentRow } from "@/lib/services/ai";
+import { deleteAgentAction, grantCreditsAction, makeDefaultAgentAction, saveAgentAction } from "@/app/actions/ai-admin";
 
 export const metadata = { title: "AI assistant" };
 export const dynamic = "force-dynamic";
@@ -32,13 +33,12 @@ function AgentForm({ a }: { a?: AgentRow }) {
 export default async function AiAdmin() {
   let agents: AgentRow[] = [];
   let log: Awaited<ReturnType<typeof recentCreditsAll>> = [];
-  let start = 0;
   let needsUpdate = false;
-  try { [agents, log, start] = await Promise.all([listAgents(), recentCreditsAll(30), signupCredits()]); } catch { needsUpdate = true; }
+  try { [agents, log] = await Promise.all([listAgents(), recentCreditsAll(30)]); } catch { needsUpdate = true; }
   return (
     <>
       <div className="page-head"><div><h1>AI assistant</h1><p>Add your own agent with your own provider key. Accounts use it by credits that you give. Super admins are not charged.</p></div></div>
-      {needsUpdate && <div className="notice warn">The assistant needs a database update (migration 022). Press Run database updates in Admin &gt; Domains, then come back.</div>}
+      {needsUpdate && <div className="notice warn">The assistant needs a database update (migrations 022 to 024). Press Run database updates in Admin &gt; Domains, then come back.</div>}
       <div className="cols" style={{ alignItems: "start" }}>
         <div className="stack">
           <section className="panel">
@@ -71,11 +71,8 @@ export default async function AiAdmin() {
         </div>
         <div className="stack">
           <section className="panel">
-            <h2 className="section-title">Starting credits</h2>
-            <p className="small muted">Every account gets this many credits the first time it opens the Assistant. Accounts that already have a balance keep it.</p>
-            <ActionForm action={saveSignupCreditsAction} submit="Save" pendingLabel="Saving...">
-              <Field label="Credits for new accounts" name="credits" type="number" min={0} max={1000000} inputMode="numeric" defaultValue={start} />
-            </ActionForm>
+            <h2 className="section-title">Monthly credits</h2>
+            <p className="small muted">Every account gets its plan&apos;s credits at the start of each month (UTC), and the balance is set to that amount. Set the amounts per plan in <Link href="/admin/plans">Admin &gt; Plans</Link>. Credits you give by hand last until the next reset.</p>
           </section>
           <section className="panel">
             <h2 className="section-title">Give credits</h2>

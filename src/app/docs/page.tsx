@@ -289,6 +289,7 @@ export default async function Docs() {
           <a href="#templates">Templates and icons</a>
           <span className="nav-group">Account and extras</span>
           <a href="#account-limits">Your limits</a>
+          <a href="#plans">Plans and billing</a>
           <a href="#ai-credits">AI assistant credits</a>
           <a href="#notifications">Report and alerts</a>
           <a href="#mcp">MCP for AI apps</a>
@@ -820,9 +821,16 @@ curl -X POST ${base}/page/snapshots/3/restore -H "Authorization: Bearer ob_your_
             <Code>{`curl ${base}/account/limits -H "Authorization: Bearer ob_your_key"`}</Code>
           </section>
 
+          <section id="plans">
+            <h2>Plans and billing</h2>
+            <p>There is a Free plan and up to three paid plans, each billed monthly, every 6 months or yearly through Stripe. A plan sets your limits (links, API requests a minute and a day, API keys, country routes, health checks), your AI credits each month, and whether you get detailed analytics. Free keeps the API on with strict limits and shows totals, the last 7 days and top links. Paid plans add countries, devices, browsers, referrers, longer history and CSV export. If a paid plan ends or a payment fails for good, the account returns to Free and keeps its data. <code>GET /account/plan</code> returns <code>plan</code>, <code>name</code>, <code>paid</code>, <code>interval</code>, <code>status</code>, <code>renews_or_ends_at</code>, <code>cancels_at_period_end</code>, <code>detailed_analytics</code>, <code>ai_credits_per_month</code> and the <code>limits</code> you have now. On Free, <code>GET /stats</code> and <code>GET /links/{"{id}"}/stats</code> return at most 7 days and empty breakdown lists (<code>detailed: false</code>). Choosing or changing a plan is done in Plan and billing in the dashboard.</p>
+            <Code>{`curl ${base}/account/plan -H "Authorization: Bearer ob_your_key"`}</Code>
+            <p>Administrators: set the plans in Admin &gt; Plans, connect Stripe in Admin &gt; Billing, and follow Admin &gt; Billing &gt; Stripe setup. Sandbox (test) and production (live) have separate keys, webhook addresses (<code>/api/stripe/webhook/test</code> and <code>/api/stripe/webhook/live</code>) and subscribers. Needs migration 023.</p>
+          </section>
+
           <section id="ai-credits">
             <h2>AI assistant credits</h2>
-            <p>The assistant in your dashboard (<strong>Assistant</strong>) chats in plain words and does the work through the same tools as the API and MCP, as you, with your permissions. Each message costs a number of credits that the administrator sets per agent; a message that fails because of the AI provider is refunded. <code>GET /account/ai</code> returns <code>available</code>, <code>credits</code> (<code>null</code> for administrators, who are not charged), <code>credits_per_message</code> and the <code>agent</code> name. The administrator adds agents (Anthropic, or any OpenAI-compatible service with your own key) and gives credits in Admin &gt; AI assistant. Needs migration 022.</p>
+            <p>The assistant in your dashboard (<strong>Assistant</strong>) chats in plain words and does the work through the same tools as the API and MCP, as you, with your permissions. Each message costs a number of credits that the administrator sets per agent; a message that fails because of the AI provider is refunded. Credits are reset to your plan's amount at the start of every month (UTC). Chats are saved in the sidebar: you can pin, rename and delete them (needs migration 024). <code>GET /account/ai</code> returns <code>available</code>, <code>credits</code> (<code>null</code> for administrators, who are not charged), <code>credits_per_message</code> and the <code>agent</code> name. The administrator adds agents (Anthropic, or any OpenAI-compatible service with your own key) and gives credits in Admin &gt; AI assistant. Needs migrations 022 to 024.</p>
             <Code>{`curl ${base}/account/ai -H "Authorization: Bearer ob_your_key"`}</Code>
           </section>
 

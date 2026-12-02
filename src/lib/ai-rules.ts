@@ -50,6 +50,23 @@ export function parseCreditChange(v: string): { ok: true; value: number } | { ok
   return { ok: true, value: n };
 }
 
+export const MAX_CHATS = 100;
+export const MAX_CHAT_MESSAGES = 200;
+
+/** A chat's title from its first message: one line, at most 60 characters. */
+export function chatTitle(message: string): string {
+  const t = message.replace(/\s+/g, " ").trim();
+  if (!t) return "New chat";
+  return t.length > 60 ? `${t.slice(0, 57).trimEnd()}...` : t;
+}
+
+/** A title typed by the person: 1 to 80 characters, one line. */
+export function parseChatTitle(v: string): { ok: true; title: string } | { ok: false; error: string } {
+  const t = v.replace(/\s+/g, " ").trim();
+  if (!t || t.length > 80) return { ok: false, error: "Use 1 to 80 characters." };
+  return { ok: true, title: t };
+}
+
 export interface ChatTurn { role: "user" | "assistant"; content: string }
 
 /** Cleans the chat history sent by the browser: valid roles, text only, limited length, starts and ends with the user, roles alternate. */
@@ -96,7 +113,7 @@ const asObj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArra
 export const anthropicDriver: Driver = {
   url: (b) => `${b}/v1/messages`,
   headers: (k) => ({ "x-api-key": k, "anthropic-version": "2023-06-01", "content-type": "application/json" }),
-  body: (a) => ({ model: a.model, max_tokens: a.maxTokens, system: a.system, messages: a.messages, tools: a.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema })) }),
+  body: (a) => ({ model: a.model, max_tokens: a.maxTokens, system: a.system, messages: a.messages, ...(a.tools.length ? { tools: a.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema })) } : {}) }),
   initial: (turns) => turns.map((t) => ({ role: t.role, content: t.content })),
   parse(json) {
     const content = Array.isArray(asObj(json).content) ? (asObj(json).content as Json[]) : [];
@@ -116,7 +133,7 @@ export const openaiDriver: Driver = {
   body: (a) => ({
     model: a.model, max_tokens: a.maxTokens,
     messages: [{ role: "system", content: a.system }, ...a.messages],
-    tools: a.tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } })),
+    ...(a.tools.length ? { tools: a.tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } })) } : {}),
   }),
   initial: (turns) => turns.map((t) => ({ role: t.role, content: t.content })),
   parse(json) {

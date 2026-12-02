@@ -9,6 +9,7 @@ import type { ApiCallPlan, ApiResult } from "@/lib/mcp.ts";
  */
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 export const ROUTE_LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {
+  "account/plan/route.ts": () => import("@/app/api/v1/account/plan/route"),
   "account/ai/route.ts": () => import("@/app/api/v1/account/ai/route"),
   "account/limits/route.ts": () => import("@/app/api/v1/account/limits/route"),
   "account/notifications/route.ts": () => import("@/app/api/v1/account/notifications/route"),

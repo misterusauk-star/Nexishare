@@ -1,8 +1,10 @@
 import { exec, query, queryOne } from "../db";
 import { decrypt, encrypt } from "../crypto";
 import { getBrand } from "../brand";
-import { getSetting, setSettings } from "../settings";
 import { rateLimit } from "../ratelimit";
+import { monthKey } from "../plans-rules.ts";
+import { getChat, saveExchange, turnsOf } from "./ai-chats";
+import { monthlyCreditsFor } from "./plans";
 import { buildTools, planCall } from "../mcp.ts";
 import { callApi } from "../mcp-dispatch";
 import {
@@ -59,12 +61,6 @@ export async function makeDefault(id: number): Promise<void> {
 
 // ---- Credits ----
 
-export async function signupCredits(): Promise<number> {
-  const n = Number(await getSetting("ai_signup_credits"));
-  return Number.isInteger(n) && n > 0 ? Math.min(n, 1_000_000) : 0;
-}
-export async function setSignupCredits(n: number): Promise<void> { await setSettings({ ai_signup_credits: String(n) }); }
-
 async function logCredit(userId: number, delta: number, reason: string, agentId: number | null): Promise<number> {
   const b = await queryOne<{ c: number | null }>("SELECT ai_credits AS c FROM users WHERE id = ?", [userId]);
   const balance = Number(b?.c ?? 0);
@@ -72,13 +68,16 @@ async function logCredit(userId: number, delta: number, reason: string, agentId:
   return balance;
 }
 
-/** The balance of an account. An account that never had credits gets the starting credits once, on first use. */
+/** The balance of an account. Credits reset to the plan's monthly amount when a new calendar month (UTC) starts. */
 export async function creditsOf(userId: number): Promise<number> {
-  const r = await queryOne<{ c: number | null }>("SELECT ai_credits AS c FROM users WHERE id = ?", [userId]);
-  if (r && r.c !== null && r.c !== undefined) return Number(r.c);
-  const start = await signupCredits();
-  const up = await exec("UPDATE users SET ai_credits = ? WHERE id = ? AND ai_credits IS NULL", [start, userId]);
-  if (up.affectedRows && start > 0) await logCredit(userId, start, "Starting credits", null);
+  const month = monthKey();
+  const r = await queryOne<{ c: number | null; m: string | null }>("SELECT ai_credits AS c, ai_credits_month AS m FROM users WHERE id = ?", [userId]);
+  if (r && r.c !== null && r.c !== undefined && r.m === month) return Number(r.c);
+  const allowance = await monthlyCreditsFor(userId);
+  const old = Number(r?.c ?? 0);
+  // Only one request wins this update, so the reset is logged once.
+  const up = await exec("UPDATE users SET ai_credits = ?, ai_credits_month = ? WHERE id = ? AND (ai_credits_month IS NULL OR ai_credits_month <> ?)", [allowance, month, userId, month]);
+  if (up.affectedRows) await logCredit(userId, allowance - old, `Monthly credits (${month})`, null);
   const again = await queryOne<{ c: number | null }>("SELECT ai_credits AS c FROM users WHERE id = ?", [userId]);
   return Number(again?.c ?? 0);
 }
@@ -121,7 +120,7 @@ export async function findAccount(who: string): Promise<{ id: number; email: str
 // ---- Chat ----
 
 export type ChatResult =
-  | { ok: true; reply: string; actions: { tool: string; ok: boolean }[]; credits: number | null; agent: string }
+  | { ok: true; reply: string; actions: { tool: string; ok: boolean }[]; credits: number | null; agent: string; chatId: number | null }
   | { ok: false; status: number; error: string };
 
 async function sendJson(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
@@ -137,9 +136,34 @@ async function sendJson(url: string, headers: Record<string, string>, body: unkn
   } finally { clearTimeout(timer); }
 }
 
+async function agentKey(id: number): Promise<string> {
+  const r = await queryOne<{ k: string }>("SELECT api_key_enc AS k FROM ai_agents WHERE id = ?", [id]);
+  try { return decrypt(r?.k ?? ""); } catch { return ""; }
+}
+
+/** Sends one tiny message with the saved key so the administrator learns at once whether the agent works. Costs a few tokens. */
+export async function testAgent(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const a = await queryOne<AgentRow>("SELECT id, name, provider, base_url, model, system_prompt, credits_per_message, max_tokens, enabled, is_default, created_at FROM ai_agents WHERE id = ?", [id]);
+  if (!a) return { ok: false, error: "Agent not found." };
+  const key = await agentKey(id);
+  if (!key) return { ok: false, error: "The saved key cannot be read. Enter it again." };
+  const d = driverFor(a.provider);
+  try {
+    const json = await sendJson(d.url(a.base_url), d.headers(key), d.body({ model: a.model, system: "Reply with the single word OK.", maxTokens: 16, messages: d.initial([{ role: "user", content: "Test" }]), tools: [] }));
+    return d.parse(json).text || d.parse(json).calls.length ? { ok: true } : { ok: false, error: "The provider answered with an empty reply. Check the model name." };
+  } catch (e) { return { ok: false, error: e instanceof ProviderFailure ? e.message : "The test failed." }; }
+}
+
 /** One chat turn for a signed-in user. Credits are taken first and given back when the provider fails. */
-export async function chat(user: { id: number; role: "super_admin" | "user" }, input: { agentId?: number; history: unknown; message: unknown }, origin: string): Promise<ChatResult> {
-  const turns = cleanHistory(input.history, input.message);
+export async function chat(user: { id: number; role: "super_admin" | "user" }, input: { agentId?: number; chatId?: number; history?: unknown; message: unknown }, origin: string): Promise<ChatResult> {
+  // A saved chat supplies its own history from the database; the browser's copy is only used when no chat is saved.
+  let history: unknown = input.history;
+  if (input.chatId) {
+    const saved = await getChat(user.id, input.chatId).catch(() => null);
+    if (!saved) return { ok: false, status: 404, error: "That chat no longer exists." };
+    history = turnsOf(saved.messages);
+  }
+  const turns = cleanHistory(history, input.message);
   if (!turns.ok) return { ok: false, status: 422, error: turns.error };
   let agent: AgentRow | null;
   try { agent = await pickAgent(input.agentId); } catch { return { ok: false, status: 503, error: NEEDS_UPDATE }; }
@@ -176,7 +200,9 @@ export async function chat(user: { id: number; role: "super_admin" | "user" }, i
         } catch { return { text: "The request could not be completed.", isError: true }; }
       },
     });
-    return { ok: true, reply: out.reply, actions: out.actions, credits: free ? null : await creditsOf(user.id), agent: agent.name };
+    // Saving the chat is best effort: if the tables are missing the answer is still delivered.
+    const chatId = await saveExchange(user.id, input.chatId ?? null, turns.turns[turns.turns.length - 1].content, out.reply, out.actions).catch(() => null);
+    return { ok: true, reply: out.reply, actions: out.actions, credits: free ? null : await creditsOf(user.id), agent: agent.name, chatId };
   } catch (e) {
     await refund(user.id, cost, agent.id);
     return { ok: false, status: 502, error: e instanceof ProviderFailure ? e.message : "The assistant could not answer. Try again." };

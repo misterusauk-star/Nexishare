@@ -84,3 +84,13 @@ test("the assistant cannot delete", () => {
   assert.equal(allowedForAssistant("POST", "/links/bulk/action", { action: "disable", ids: [1] }), true);
   assert.equal(allowedForAssistant("GET", "/links", undefined), true);
 });
+
+import { chatTitle, parseChatTitle } from "../src/lib/ai-rules.ts";
+test("chat titles", () => {
+  assert.equal(chatTitle("  make   a short\nlink  "), "make a short link");
+  assert.equal(chatTitle(""), "New chat");
+  assert.ok(chatTitle("x".repeat(200)).length <= 60);
+  assert.deepEqual(parseChatTitle("  My  chat "), { ok: true, title: "My chat" });
+  assert.equal(parseChatTitle("   ").ok, false);
+  assert.equal(parseChatTitle("x".repeat(81)).ok, false);
+});

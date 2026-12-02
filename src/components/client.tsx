@@ -91,7 +91,7 @@ export function NavScrim() {
   return <div className="scrim" aria-hidden="true" onClick={() => setDrawer(false)} />;
 }
 
-export interface FormState { errors?: Record<string, string>; message?: string; ok?: boolean }
+export interface FormState { errors?: Record<string, string>; message?: string; ok?: boolean; warn?: boolean }
 
 const ErrCtx = createContext<Record<string, string>>({});
 
@@ -120,7 +120,7 @@ export function ActionForm({
   return (
     <form action={formAction} ref={ref} className={className} noValidate>
       {state.errors?.form && <div className="notice bad" role="alert">{state.errors.form}</div>}
-      {state.message && <div className={`notice ${state.ok ? "good" : ""}`} role="status">{state.message}</div>}
+      {state.message && <div className={`notice ${state.warn ? "warn" : state.ok ? "good" : ""}`} role="status">{state.message}</div>}
       <ErrCtx.Provider value={state.errors ?? {}}>{children}</ErrCtx.Provider>
       {turnstile && <TurnstileField siteKey={turnstile} resetKey={state} />}
       <div className="row">

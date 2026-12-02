@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { audit, requireAdmin } from "@/lib/auth";
 import { parseAgentInput, parseCreditChange } from "@/lib/ai-rules.ts";
-import { adjustCredits, deleteAgent, findAccount, makeDefault, NEEDS_UPDATE, saveAgent, setSignupCredits } from "@/lib/services/ai";
+import { adjustCredits, deleteAgent, testAgent, findAccount, makeDefault, NEEDS_UPDATE, saveAgent } from "@/lib/services/ai";
 import type { FormState } from "@/components/client";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -14,13 +14,23 @@ export async function saveAgentAction(id: number, _: FormState, fd: FormData): P
   const me = await requireAdmin();
   const p = parseAgentInput(raw(fd));
   if (!p.ok) return { errors: p.errors };
+  let savedId = 0;
   try {
     const r = await saveAgent(id || null, p.value, s(fd, "api_key"));
     if (!r.ok) return { errors: r.errors };
+    savedId = r.id;
     await audit(me.id, id ? "ai.agent.update" : "ai.agent.create", String(r.id), { name: p.value.name, provider: p.value.provider, model: p.value.model });
-  } catch { return { errors: { form: NEEDS_UPDATE } }; }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    return { errors: { form: /doesn't exist|Unknown column|ER_NO_SUCH_TABLE|ER_BAD_FIELD/i.test(msg) ? NEEDS_UPDATE : "Could not save the agent. Try again." } };
+  }
   revalidatePath("/admin/ai");
-  return { ok: true, message: id ? "Agent saved." : "Agent added." };
+  // Always finish with a clear answer: saved, and whether the provider accepted the key.
+  const t = await testAgent(savedId).catch(() => ({ ok: false as const, error: "The test could not run." }));
+  const what = id ? "Agent saved." : "Agent added.";
+  return t.ok
+    ? { ok: true, message: `${what} Test message to ${p.value.model} worked. The assistant is ready.` }
+    : { ok: true, warn: true, message: `${what} But the test message failed: ${t.error}` };
 }
 
 export async function deleteAgentAction(id: number): Promise<void> {
@@ -35,17 +45,6 @@ export async function makeDefaultAgentAction(id: number): Promise<void> {
   await makeDefault(id);
   await audit(me.id, "ai.agent.default", String(id));
   revalidatePath("/admin/ai");
-}
-
-/** How many credits a new account starts with. */
-export async function saveSignupCreditsAction(_: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireAdmin();
-  const n = Number(s(fd, "credits") || "0");
-  if (!Number.isInteger(n) || n < 0 || n > 1_000_000) return { errors: { credits: "Use a whole number from 0 to 1,000,000." } };
-  try { await setSignupCredits(n); } catch { return { errors: { form: "Could not save. Try again." } }; }
-  await audit(me.id, "ai.signup_credits", undefined, { credits: n });
-  revalidatePath("/admin/ai");
-  return { ok: true, message: n ? `New accounts start with ${n.toLocaleString("en-US")} credits. Accounts that already used the assistant keep their balance.` : "New accounts start with no credits." };
 }
 
 /** Give or take credits from one account, found by email or username. */

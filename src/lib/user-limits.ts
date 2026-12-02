@@ -1,6 +1,7 @@
 import { exec, queryOne } from "./db";
 import { getSetting, setSettings } from "./settings";
 import { LIMIT_KEYS, effectiveLimit, type LimitKey } from "./limits";
+import { forgetPlans, planLimitsFor } from "./services/plans";
 
 /** Site-wide values are stored as settings "limit_<key>". The older api_rate_limit setting still counts for the per-minute limit. */
 async function siteValue(key: LimitKey): Promise<number | null> {
@@ -43,16 +44,17 @@ const TTL = 30_000;
 export async function limitsFor(userId: number): Promise<UserLimits> {
   const hit = cache.get(userId);
   if (hit && Date.now() - hit.at < TTL) return hit.v;
-  const [site, own] = await Promise.all([siteLimits(), userOverrides(userId)]);
+  // Order: this account's own limit, then its plan's, then the site-wide value, then the built-in default.
+  const [site, own, plan] = await Promise.all([siteLimits(), userOverrides(userId), planLimitsFor(userId).catch(() => ({}))]);
   const values = {} as Record<LimitKey, number>;
-  for (const k of LIMIT_KEYS) values[k] = effectiveLimit(k, own.values[k], site[k]);
+  for (const k of LIMIT_KEYS) values[k] = effectiveLimit(k, own.values[k], (plan as Partial<Record<LimitKey, number>>)[k] ?? site[k]);
   const v = { values, unlimited: own.role === "super_admin" };
   cache.set(userId, { at: Date.now(), v });
   if (cache.size > 2000) cache.clear();
   return v;
 }
 
-export const forgetLimits = (userId?: number) => { if (userId === undefined) cache.clear(); else cache.delete(userId); };
+export const forgetLimits = (userId?: number) => { forgetPlans(userId); if (userId === undefined) cache.clear(); else cache.delete(userId); };
 
 export async function saveUserOverrides(userId: number, values: Record<LimitKey, number | null>): Promise<void> {
   try {

@@ -24,7 +24,7 @@ export default async function SecurityPage() {
         <div className="stack">
           <section className="panel">
             <h2 className="section-title">Usage limits</h2>
-            <p className="small muted">These apply to every account that has no limit of its own. Leave a box empty to use the built-in default. Super admins are never limited. To change one account, open it under Users.</p>
+            <p className="small muted">These apply where an account has no limit of its own and its plan leaves the box empty (Admin &gt; Plans sets the limits per plan). Leave a box empty to use the built-in default. Super admins are never limited. To change one account, open it under Users.</p>
             <ActionForm action={saveSiteLimitsAction} submit="Save limits" pendingLabel="Saving...">
               {LIMIT_KEYS.map((k) => (
                 <Field key={k} label={LIMIT_LABELS[k]} name={k} inputMode="numeric" defaultValue={site[k] ?? ""} placeholder={`Default ${DEFAULT_LIMITS[k]}`} hint={`Default: ${DEFAULT_LIMITS[k].toLocaleString("en-US")}`} />

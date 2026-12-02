@@ -13,6 +13,8 @@ import { geoUsage, getGeoRoutes } from "@/lib/services/linkops";
 import { geoToText } from "@/lib/geo-routes.ts";
 import { timeAgo } from "@/lib/time-ago";
 import { geoipToken } from "@/lib/geoip";
+import { analyticsAccess } from "@/lib/services/plans";
+import { clampAnalyticsDays, lockBreakdowns } from "@/lib/plans-rules.ts";
 
 export const metadata = { title: "Link" };
 const iso = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 16) : "");
@@ -25,10 +27,11 @@ export default async function LinkDetail({ params, searchParams }: { params: Pro
   // Device destinations are no longer offered on normal links. They stay visible, and removable, where a link already has them (universal links included).
   const showDevice = !!(link.universal || link.ios_url || link.android_url || link.windows_url || link.mac_url || link.linux_url);
   const dq = Number((await searchParams).days);
-  const days = [7, 30, 90].includes(dq) ? dq : 30;
+  const access = await analyticsAccess(user.id);
+  const days = clampAnalyticsDays([7, 30, 90].includes(dq) ? dq : 30, access.detailedAnalytics);
   const st = await getDomainState();
   const host = linkHost(st, link.domain_id);
-  const stats = await getStats({ entityType: "link", entityId: link.id, days });
+  const stats = lockBreakdowns(await getStats({ entityType: "link", entityId: link.id, days }), access.detailedAnalytics);
   const short = linkUrl(st, link.domain_id, link.slug);
   const geo = link.has_geo ? await getGeoRoutes(link.id).catch(() => []) : [];
   const geoOn = !!(await geoipToken());
@@ -44,18 +47,19 @@ export default async function LinkDetail({ params, searchParams }: { params: Pro
         </div>
         <div className="row small">
           <ActionButton action={duplicateLinkAction.bind(null, link.id)} label="Duplicate this link">Duplicate</ActionButton>
-          {[7, 30, 90].map((d) => <Link key={d} className={`btn btn-sm ${d === days ? "btn-primary" : ""}`} href={`?days=${d}`}>{d} days</Link>)}
+          {[7, 30, 90].filter((d) => access.detailedAnalytics || d <= 7).map((d) => <Link key={d} className={`btn btn-sm ${d === days ? "btn-primary" : ""}`} href={`?days=${d}`}>{d} days</Link>)}
         </div>
       </div>
-      <StatRow items={[{ label: "Clicks", value: stats.total }, { label: "Unique visitors", value: stats.unique }, { label: "Countries", value: stats.countries.filter((c) => c.label !== "Unknown").length }, { label: "Top referrer", value: stats.referrers[0]?.label ?? "None yet" }]} />
+      <StatRow items={[{ label: "Clicks", value: stats.total }, { label: "Unique visitors", value: stats.unique }, ...(access.detailedAnalytics ? [{ label: "Countries", value: stats.countries.filter((c) => c.label !== "Unknown").length }, { label: "Top referrer", value: stats.referrers[0]?.label ?? "None yet" }] : [])]} />
       <TimeSeries series={stats.series} label={`Clicks per day, last ${days} days`} />
-      <div className="cols" style={{ marginTop: 40 }}>
+      {!access.detailedAnalytics && <div className="notice" style={{ marginTop: 24 }}>Countries, devices, browsers, referrers and history over 7 days are in the paid plans. <Link href="/dashboard/billing">See plans</Link></div>}
+      {access.detailedAnalytics && <div className="cols" style={{ marginTop: 40 }}>
         <BarList title="Countries" rows={stats.countries.map((c) => ({ ...c, label: countryName(c.label) }))} />
         <BarList title="Referrers" rows={stats.referrers} />
         <BarList title="Devices" rows={stats.devices} />
         <BarList title="Browsers" rows={stats.browsers} />
         {stats.campaigns.some((c) => c.label !== "No campaign") && <BarList title="Campaigns (utm_campaign)" rows={stats.campaigns} />}
-      </div>
+      </div>}
 
       <div className="cols" style={{ marginTop: 48, alignItems: "start" }}>
         <section>

@@ -5,6 +5,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- Plans: Free plus three paid plans (Plus, Pro, Business), billed monthly, every 6 months or yearly through Stripe. Each plan sets limits (including API limits), monthly AI credits and detailed analytics. Free keeps the API with strict limits and basic analytics (7 days, top links). Order of limits: account, plan, site-wide. If a paid plan ends the account returns to Free. Admin > Plans, Admin > Billing, a Stripe setup guide with separate sandbox and production keys and webhook addresses, and Plan and billing in the dashboard (choose, switch, cancel, card and invoices). `GET /account/plan`. Needs migration 023.
+- AI assistant credits now reset to the plan's amount at the start of each month. Saved chats with pin, rename, delete and search. Needs migration 024.
+- The agent form now sends a test message after saving and says whether the provider accepted the key.
+
 - AI assistant: a chat page in the dashboard that uses the same tools as the API and MCP, as the signed-in user. It cannot delete. Super admins add agents (Anthropic or any OpenAI-compatible service, own key, stored encrypted) under Admin > AI assistant, set starting credits and give credits per account. Each message costs credits (refunded if the provider fails); super admins are not charged. `GET /account/ai` shows your credits. Needs migration 022.
 
 ### Fixed

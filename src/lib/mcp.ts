@@ -23,6 +23,7 @@ export const NAMES: Record<string, { name: string; hint?: string }> = {
   "POST /links/bulk": { name: "create_links_bulk", hint: "body: links: [ {target_url, slug?, title?}, ... ] up to 50." },
   "POST /links/bulk/action": { name: "bulk_link_action", hint: "body: ids: [..] up to 200, action: enable|disable|delete." },
   "POST /links/bulk/tag": { name: "bulk_tag_links", hint: "body: action (\"add_tag\" or \"remove_tag\"), tag (one tag), ids: [..] up to 200." },
+  "GET /account/plan": { name: "get_plan" },
   "GET /account/ai": { name: "get_ai_credits" },
   "GET /links/export": { name: "export_links_csv" },
   "GET /links/{id}/stats": { name: "get_link_stats", hint: "query: days (7|30|90), compare (true for the previous period)." },
