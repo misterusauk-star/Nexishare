@@ -10,6 +10,7 @@ import { NavClose, NavScrim, NavToggle, ThemeToggle } from "@/components/client"
 import { HelpLink } from "@/components/help-link";
 import { logoutAction } from "@/app/actions/auth";
 import { phase2Enabled } from "@/lib/features";
+import { planOf } from "@/lib/services/plans";
 import { verificationRequired } from "@/lib/services/users";
 import { emailAvailable } from "@/lib/email/mailer";
 import { ResendButton } from "@/app/(auth)/verify/resend";
@@ -19,20 +20,31 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   const [b, t, st] = [await getBrand(), await getT(), await getDomainState()];
   const p2 = phase2Enabled();
-  const nav: NavItem[] = [
-    { href: "/dashboard", label: t("nav.overview"), icon: "overview", exact: true },
-    { href: "/dashboard/links", label: t("nav.links"), icon: "links" },
-    { href: "/dashboard/universal", label: "Universal links", icon: "universal" },
-    { href: "/dashboard/page", label: t("nav.page"), icon: "page" },
-    { href: "/dashboard/analytics", label: t("nav.analytics"), icon: "analytics" },
-    { href: "/dashboard/qr", label: t("nav.qr"), icon: "qr" },
+  const groups: { label?: string; items: NavItem[] }[] = [
+    { items: [
+      { href: "/dashboard", label: t("nav.overview"), icon: "overview", exact: true },
+      { href: "/dashboard/links", label: t("nav.links"), icon: "links" },
+      { href: "/dashboard/universal", label: "Universal links", icon: "universal" },
+      { href: "/dashboard/page", label: t("nav.page"), icon: "page" },
+      { href: "/dashboard/qr", label: t("nav.qr"), icon: "qr" },
+    ] },
+    { label: "Insights", items: [
+      { href: "/dashboard/analytics", label: t("nav.analytics"), icon: "analytics" },
+      ...(p2 ? [{ href: "/dashboard/goals", label: "Goals", icon: "goals" as const }, { href: "/dashboard/subscribers", label: "Subscribers", icon: "subscribers" as const }, { href: "/dashboard/contacts", label: "Messages", icon: "contacts" as const }] : []),
+    ] },
+    { label: "Tools", items: [
+      { href: "/dashboard/assistant", label: "Assistant", icon: "assistant" },
+      ...(p2 ? [{ href: "/dashboard/teams", label: "Teams", icon: "teams" as const }] : []),
+      { href: "/dashboard/api", label: t("nav.api"), icon: "api" },
+      { href: "/docs", label: t("nav.docs"), icon: "docs" },
+    ] },
+    { label: "Account", items: [
+      { href: "/dashboard/billing", label: "Plan and billing", icon: "billing" },
+      { href: "/dashboard/account", label: t("nav.settings"), icon: "settings" },
+    ] },
   ];
-  const more: NavItem[] = [];
-  if (p2) {
-    more.push({ href: "/dashboard/contacts", label: "Messages", icon: "contacts" }, { href: "/dashboard/subscribers", label: "Subscribers", icon: "subscribers" }, { href: "/dashboard/teams", label: "Teams", icon: "teams" }, { href: "/dashboard/goals", label: "Goals", icon: "goals" });
-  }
-  more.push({ href: "/dashboard/assistant", label: "Assistant", icon: "assistant" }, { href: "/dashboard/billing", label: "Plan and billing", icon: "billing" });
-  more.push({ href: "/dashboard/api", label: t("nav.api"), icon: "api" }, { href: "/docs", label: t("nav.docs"), icon: "docs" }, { href: "/dashboard/account", label: t("nav.settings"), icon: "settings" });
+  const plan = await planOf(user.id).catch(() => null);
+  const shown = user.username || user.email;
   const gated = (await verificationRequired()) && !user.email_verified_at && (await emailAvailable("verification"));
   return (
     <div className="shell">
@@ -43,9 +55,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NavClose />
         </div>
         <nav className="nav" aria-label="Main">
-          <NavLinks items={nav} />
-          <div className="group">More</div>
-          <NavLinks items={more} />
+          {groups.map((g) => (
+            <div key={g.label ?? "main"} className="nav-group">
+              {g.label && <div className="group">{g.label}</div>}
+              <NavLinks items={g.items} />
+            </div>
+          ))}
           {user.role === "super_admin" && (
             <>
               <div className="group">Administration</div>
@@ -54,6 +69,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           )}
         </nav>
         <div className="side-foot stack-sm">
+          <Link href="/dashboard/account" className="who" aria-label="Your account settings">
+            <span className="who-av" aria-hidden="true">{shown.slice(0, 1).toUpperCase()}</span>
+            <span className="who-t"><b>{shown}</b><small>{user.role === "super_admin" ? "Super admin" : plan ? `${plan.plan.name} plan` : "Account"}</small></span>
+          </Link>
+          {plan && !plan.admin && plan.plan.is_free && <Link href="/dashboard/billing" className="btn btn-sm btn-primary">See paid plans</Link>}
           <div className="row" style={{ justifyContent: "space-between" }}>
             {user.username ? <a href={bioUrl(st, user.username)} className="small mono" target="_blank" rel="noopener">/{user.username}</a> : <Link href="/dashboard/page" className="small">Create bio page</Link>}
             <ThemeToggle />

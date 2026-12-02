@@ -11,6 +11,7 @@ import { ActionForm, DomainSelect, Field } from "@/components/client";
 import { LinksTable } from "@/components/links-table";
 import { createLinkAction } from "@/app/actions/app";
 import { phase2Enabled } from "@/lib/features";
+import { limitsFor } from "@/lib/user-limits";
 
 export const metadata = { title: "Links" };
 const PER = 25;
@@ -38,11 +39,24 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
     created: new Date(r.created_at).toISOString(), expires: r.expires_at ? new Date(r.expires_at).toISOString() : null,
   }));
   const pages = Math.max(1, Math.ceil(total / PER));
+  const mine = await limitsFor(user.id).catch(() => null);
+  const used = mine ? Number((await query<{ n: number }>("SELECT COUNT(*) AS n FROM links WHERE user_id = ?", [user.id]).catch(() => [{ n: 0 }]))[0]?.n ?? 0) : 0;
+  const cap = mine?.values.max_links ?? 0;
+  const pct = cap ? Math.min(100, Math.round((used / cap) * 100)) : 0;
   const qs = (p: number) => `?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.tag ? { tag: sp.tag } : {}), page: String(p) })}`;
   return (
     <>
       <div className="page-head">
-        <div><h1>Links</h1><p>Short links that redirect, with a click count on each. {total.toLocaleString("en-US")} in total.</p></div>
+        <div>
+          <h1>Links</h1>
+          <p>Short links that redirect, with a click count on each. {total.toLocaleString("en-US")} in total.</p>
+          {cap > 0 && (
+            <div className="usage-inline">
+              <div className={`meter ${pct >= 100 ? "full" : pct >= 80 ? "warn" : ""}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Links used"><i style={{ width: `${pct}%` }} /></div>
+              <span className="small muted num">{used.toLocaleString("en-US")} of {cap.toLocaleString("en-US")} links used{pct >= 80 ? <> · <Link href="/dashboard/billing">Plans</Link></> : null}</span>
+            </div>
+          )}
+        </div>
         {phase2Enabled() && <div className="row"><a className="btn" href="/api/export/links">Export CSV</a><Link className="btn" href="/dashboard/links/import">Import CSV</Link></div>}
       </div>
 

@@ -81,7 +81,7 @@ export function StatRow({ items }: { items: { label: string; value: number | str
         <div className="stat" key={i.label}>
           <div className="v">{typeof i.value === "number" ? i.value.toLocaleString("en-US") : i.value}</div>
           <div className="l">{i.label}</div>
-          {i.note && <div className="delta small">{i.trend === "up" ? <TrendingUp className="icon" aria-hidden="true" /> : i.trend === "down" ? <TrendingDown className="icon" aria-hidden="true" /> : <Minus className="icon" aria-hidden="true" />}{i.note}</div>}
+          {i.note && <div className={`delta small ${i.trend ?? ""}`}>{i.trend === "up" ? <TrendingUp className="icon" aria-hidden="true" /> : i.trend === "down" ? <TrendingDown className="icon" aria-hidden="true" /> : <Minus className="icon" aria-hidden="true" />}{i.note}</div>}
         </div>
       ))}
     </div>

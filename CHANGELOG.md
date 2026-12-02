@@ -18,6 +18,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - MCP tool hints for `bulk_tag_links` (`action`: `add_tag` or `remove_tag`) and `add_bio_block` now match the real API.
 
 ### Changed
+- Dashboard refresh (same ledger look): the sidebar is grouped (Insights, Tools, Account) and shows your name and plan with a link to the paid plans. Overview has quick actions, change against the previous 30 days on the numbers, and meters for links used and AI credits left. Top links show their share. The Links page shows links used of your plan limit. A loading placeholder that matches the page.
 - A link can no longer have device destinations and country routes together. The edit page shows only the one in use, and the create, update and `PUT /links/{id}/geo` calls reject the mix with a clear message. Links that already had both show a warning until one side is cleared.
 - Links: the "Different destinations by device" fields are gone from the create form, and from the link page unless that link already uses device destinations (universal links keep them). The expired-link redirect stays as its own field. Links that already have device destinations keep working, and the API still accepts the device fields.
 - Docs on phones: fixed the page growing wider than the screen (a long code sample stretched the whole layout), doubled side padding, and a header that did not fit.

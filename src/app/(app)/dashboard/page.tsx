@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { query, queryOne } from "@/lib/db";
-import { getStats } from "@/lib/analytics";
+import { getPreviousTotals, getStats } from "@/lib/analytics";
+import { percentChange } from "@/lib/change";
+import { limitsFor } from "@/lib/user-limits";
+import { planOf } from "@/lib/services/plans";
+import { creditsOf } from "@/lib/services/ai";
 import { getBrand, shortUrl } from "@/lib/brand";
 import { bioUrl, getDomainState } from "@/lib/domains";
 import { TimeSeries, StatRow } from "@/components/charts";
 import { CopyButton } from "@/components/client";
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, Link2, FileText, Sparkles } from "lucide-react";
 
 export const metadata = { title: "Overview" };
 
@@ -14,10 +18,16 @@ export default async function Overview() {
   const user = await requireUser();
   const b = await getBrand();
   const st = await getDomainState();
-  const [clicks, views] = await Promise.all([
+  const [clicks, views, prevClicks, prevViews, lim, plan] = await Promise.all([
     getStats({ userId: user.id, kind: "clicks", days: 30 }),
     getStats({ userId: user.id, kind: "views", days: 30 }),
+    getPreviousTotals({ userId: user.id, kind: "clicks", days: 30 }).catch(() => null),
+    getPreviousTotals({ userId: user.id, kind: "views", days: 30 }).catch(() => null),
+    limitsFor(user.id).catch(() => null),
+    planOf(user.id).catch(() => null),
   ]);
+  // The monthly AI credits are read last: the first read of a new month also resets the balance.
+  const credits = plan && !plan.admin ? await creditsOf(user.id).catch(() => null) : null;
   const counts = await queryOne<{ links: number; blocks: number }>(
     "SELECT (SELECT COUNT(*) FROM links WHERE user_id = ?) AS links, (SELECT COUNT(*) FROM blocks b JOIN pages p ON p.id = b.page_id WHERE p.user_id = ?) AS blocks",
     [user.id, user.id],
@@ -50,12 +60,22 @@ export default async function Overview() {
     { done: Number(counts?.links) > 0, text: "Shorten your first URL", cta: "Create a link", href: "/dashboard/links" },
     { done: clicks.total + views.total > 0, text: "Share it and get your first visit", cta: "See the QR code", href: "/dashboard/qr" },
   ];
+  const delta = (now: number, before: { total: number } | null, what: string) => {
+    const c = before ? percentChange(now, before.total) : null;
+    if (c === null) return {};
+    return { note: `${c > 0 ? "+" : ""}${c}% vs the 30 days before${what}`, trend: (c > 0 ? "up" : c < 0 ? "down" : "flat") as "up" | "down" | "flat" };
+  };
+  const linkCount = Number(counts?.links ?? 0);
+  const usage = [
+    ...(lim ? [{ label: "Short links", used: linkCount, of: lim.values.max_links }] : []),
+    ...(credits !== null && plan ? [{ label: "AI credits this month", used: Math.max(0, plan.plan.ai_credits - credits), of: Math.max(plan.plan.ai_credits, 1), left: credits }] : []),
+  ];
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Overview</h1>
-          <p>Last 30 days.</p>
+          <p>Last 30 days{plan ? `, on the ${plan.plan.name} plan` : ""}.</p>
         </div>
         {user.username && page ? (
           <div className="row">
@@ -66,6 +86,12 @@ export default async function Overview() {
         ) : (
           <Link className="btn" href="/dashboard/page">Create bio page</Link>
         )}
+      </div>
+
+      <div className="quick" role="group" aria-label="Quick actions">
+        <Link className="btn btn-primary" href="/dashboard/links"><Link2 className="icon" aria-hidden="true" /> New short link</Link>
+        <Link className="btn" href="/dashboard/page"><FileText className="icon" aria-hidden="true" /> Edit bio page</Link>
+        <Link className="btn" href="/dashboard/assistant"><Sparkles className="icon" aria-hidden="true" /> Ask the assistant</Link>
       </div>
 
       {steps.some((x) => !x.done) && (
@@ -84,11 +110,26 @@ export default async function Overview() {
       )}
 
       <StatRow items={[
-        { label: "Link clicks", value: clicks.total },
-        { label: "Unique visitors", value: clicks.unique },
-        { label: "Page views", value: views.total },
-        { label: "Short links", value: Number(counts?.links ?? 0) },
+        { label: "Link clicks", value: clicks.total, ...delta(clicks.total, prevClicks, "") },
+        { label: "Unique visitors", value: clicks.unique, ...delta(clicks.unique, prevClicks ? { total: prevClicks.unique } : null, "") },
+        { label: "Page views", value: views.total, ...delta(views.total, prevViews, "") },
+        { label: "Short links", value: linkCount },
       ]} />
+
+      {usage.length > 0 && (
+        <section className="usage" aria-label="Your plan usage">
+          {usage.map((u) => {
+            const pct = Math.min(100, Math.round((u.used / Math.max(1, u.of)) * 100));
+            return (
+              <div key={u.label}>
+                <div className="usage-t"><span>{u.label}</span><span className="num small muted">{"left" in u ? `${(u.left as number).toLocaleString("en-US")} left` : `${u.used.toLocaleString("en-US")} of ${u.of.toLocaleString("en-US")}`}</span></div>
+                <div className={`meter ${pct >= 100 ? "full" : pct >= 80 ? "warn" : ""}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={u.label}><i style={{ width: `${pct}%` }} /></div>
+              </div>
+            );
+          })}
+          {plan && !plan.admin && plan.plan.is_free && <Link className="small" href="/dashboard/billing">Need more? See paid plans</Link>}
+        </section>
+      )}
 
       {attention.length > 0 && (
         <section className="panel" style={{ marginBottom: 32 }} aria-labelledby="attn">
@@ -110,11 +151,12 @@ export default async function Overview() {
       ) : (
         <div className="tbl-wrap">
           <table className="tbl">
-            <thead><tr><th>Link</th><th className="r">Clicks</th></tr></thead>
+            <thead><tr><th>Link</th><th>Share of top clicks</th><th className="r">Clicks</th></tr></thead>
             <tbody>
               {top.map((t) => (
                 <tr key={t.id}>
                   <td><Link href={`/dashboard/links/${t.id}`} className="title">{t.title || t.slug}</Link> <span className="muted mono small">/{t.slug}</span></td>
+                  <td style={{ width: "34%" }}><div className="meter" aria-hidden="true"><i style={{ width: `${Math.round((Number(t.n) / Math.max(1, Number(top[0].n))) * 100)}%` }} /></div></td>
                   <td className="r num">{Number(t.n).toLocaleString("en-US")}</td>
                 </tr>
               ))}

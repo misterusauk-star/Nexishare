@@ -750,3 +750,31 @@ a.tag-pill:hover { background: var(--sunken); }
   .chat-list { max-height: 220px; overflow-y: auto; }
   .chat-tools .btn-icon { min-width: 44px; min-height: 44px; }
 }
+
+/* Dashboard refinements */
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav .group { padding-top: 20px; }
+.nav-group:first-child .group { padding-top: 0; }
+.nav a { height: 36px; }
+.nav a:focus-visible, .who:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.who { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius); color: var(--ink); text-decoration: none; min-width: 0; }
+.who:hover { background: var(--sunken); }
+.who-av { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font: 650 14px/1 var(--font-display); }
+.who-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.who-t b { font-size: 13px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-t small { font-size: 12px; color: var(--muted); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.quick .btn { display: inline-flex; align-items: center; gap: 8px; }
+.stat .delta.up { color: var(--ok); }
+.stat .delta.down { color: var(--danger); }
+.usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 32px; align-items: end; margin: -8px 0 32px; }
+.usage-t { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px; }
+.usage-inline { display: flex; align-items: center; gap: 12px; margin-top: 10px; max-width: 420px; }
+.usage-inline .meter { flex: 1; }
+.tbl td .meter { height: 4px; }
+.meter > i { transition: width 300ms var(--ease); }
+@media (max-width: 860px) {
+  .quick .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+  .who-av { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .meter > i { transition: none; } }
