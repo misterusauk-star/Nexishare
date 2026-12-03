@@ -22,7 +22,7 @@
     "lucide-react": "^1.72.0",
     "mysql2": "^3.25.0",
     "next": "^15.5.29",
-    "nodemailer": "^10.5.0",
+    "nodemailer": "^10.6.3",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

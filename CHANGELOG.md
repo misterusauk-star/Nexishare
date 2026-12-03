@@ -5,6 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Changed
+- Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
 - Interface: calmer sidebar footer (plain plan link, ghost sign out) and plainer wording when AI credits run out.
 
 ### Added
@@ -21,6 +22,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - MCP tool hints for `bulk_tag_links` (`action`: `add_tag` or `remove_tag`) and `add_bio_block` now match the real API.
 
 ### Changed
+- Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
 - Dashboard refresh (same ledger look): the sidebar is grouped (Insights, Tools, Account) and shows your name and plan with a link to the paid plans. Overview has quick actions, change against the previous 30 days on the numbers, and meters for links used and AI credits left. Top links show their share. The Links page shows links used of your plan limit. A loading placeholder that matches the page.
 - A link can no longer have device destinations and country routes together. The edit page shows only the one in use, and the create, update and `PUT /links/{id}/geo` calls reject the mix with a clear message. Links that already had both show a warning until one side is cleared.
 - Links: the "Different destinations by device" fields are gone from the create form, and from the link page unless that link already uses device destinations (universal links keep them). The expired-link redirect stays as its own field. Links that already have device destinations keep working, and the API still accepts the device fields.
@@ -59,6 +61,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The new Text block no longer shares a style name with the bio line under the name.
 
 ### Changed
+- Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
 - Everywhere that mentions domains (home FAQ, link in bio FAQ, docs, API reference, llms.txt, link form) now says plainly: custom domains are not supported, use the domains we provide.
 
 ### Added
@@ -67,6 +70,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Analytics tiles show the change against the previous period (for example "12% more than the previous 30 days"), and the Links table shows when each link was last clicked.
 
 ### Changed
+- Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
 - Docs rewritten for clarity: sections grouped in the side list and ordered from first steps to details, new Quickstart, link object reference, status code table and a Recipes section with copy-and-run examples (weekend sale, app link, first-100 coupon, tidy expiring links, QR for print, bio page setup, weekly numbers). More examples for tags, filters, templates and the bio page. Every code example has a Copy button.
 - Analytics: Clicks/Page views and the time range are segmented controls, hovering (or tabbing to) a day on the chart shows its numbers, a line gives the best day and the daily average, and every breakdown shows each row's share in percent.
 - Bio page editor shows a preview of the public page in a phone frame (saved state, updates on every save; stays beside the editor on wide screens).
@@ -125,6 +129,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `/docs` now has a field table (required vs optional), more curl examples and samples in JavaScript, Python, PHP, Go and Ruby.
 
 ### Changed
+- Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
 - UI polish (presentation only, no behaviour change): one consistent look for collapsible sections, clearer focus and disabled fields, readable inline code and a calmer side navigation in the docs (tappable section chips on phones), cleaner stat dividers on small screens, a marked empty state, a short open animation for dialogs, and a print stylesheet.
 - **Breaking:** user-owned custom domains are gone. Domains are now managed by the Super Admin in Admin > Domains. Run `npm run migrate`: migration 004 is additive and copies old user domains in as *pending* admin domains, 005 drops the old `domains` table. Remove `APP_SERVER_IP` and `APP_CNAME_TARGET` from your environment if you set them.
 - Links and bio pages are served only on the default domain. Every other host returns 404 for them. App pages (home, login, dashboard, admin) run on the main domain (`APP_URL` host); other domains redirect them there. The REST API (`/api/v1`) is accepted only on an API domain once one is active. Unknown hosts return 404.
