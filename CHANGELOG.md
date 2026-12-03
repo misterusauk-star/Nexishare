@@ -5,11 +5,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- Dashboard: press Ctrl+K (or Cmd+K) to jump to any page or action; the sidebar has a "Jump to" button for it.
 - API and MCP: `POST /links/import` creates up to 200 links from CSV text (`import_links_csv` tool). The dashboard import page was already there.
 
 ### Changed
 - Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
-- Interface: calmer sidebar footer (plain plan link, ghost sign out) and plainer wording when AI credits run out.
+- Interface: friendlier overview heading and a missing empty-state hint; calmer sidebar footer (plain plan link, ghost sign out) and plainer wording when AI credits run out.
 
 ### Added
 - Plans: Free plus three paid plans (Plus, Pro, Business), billed monthly, every 6 months or yearly through Stripe. Each plan sets limits (including API limits), monthly AI credits and detailed analytics. Free keeps the API with strict limits and basic analytics (7 days, top links). Order of limits: account, plan, site-wide. If a paid plan ends the account returns to Free. Admin > Plans, Admin > Billing, a Stripe setup guide with separate sandbox and production keys and webhook addresses, and Plan and billing in the dashboard (choose, switch, cancel, card and invoices). `GET /account/plan`. Needs migration 023.

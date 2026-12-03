@@ -797,3 +797,16 @@ details.faq > summary::before { content: ""; flex: none; width: 6px; height: 6px
 details.faq[open] > summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { details.faq > summary::before { transition: none; } }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+/* Command palette */
+.palette-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.palette-btn:hover { color: var(--ink); border-color: var(--ink); }
+.palette-btn kbd { margin-left: auto; }
+dialog.palette { width: min(520px, calc(100vw - 32px)); margin-top: 12dvh; }
+.palette-box { padding: 12px; display: grid; gap: 8px; }
+.palette-list { list-style: none; margin: 0; padding: 0; max-height: min(360px, 50dvh); overflow: auto; }
+.palette-list button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.palette-list button.on { background: var(--sunken); }
+.palette-list small { color: var(--muted); }
+.palette-none { padding: 12px; color: var(--muted); font-size: 14px; }
+@media (max-width: 859px) { .palette-btn { min-height: 44px; } dialog.palette { margin: 0 auto auto; width: 100%; max-width: 100%; border-radius: 0 0 12px 12px; } .palette-list button { min-height: 44px; } }

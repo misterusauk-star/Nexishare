@@ -49,7 +49,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
 
       <h2 className="section-title" style={{ marginTop: 48 }}>Bio pages</h2>
       {pages.length === 0 ? (
-        <div className="empty"><h3>No bio pages yet</h3></div>
+        <div className="empty"><h3>No bio pages yet</h3><p>They show up here when people create their page.</p></div>
       ) : (
         <table className="table">
           <thead><tr><th>Page</th><th>Views</th><th>State</th><th /></tr></thead>

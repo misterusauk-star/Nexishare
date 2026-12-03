@@ -74,8 +74,8 @@ export default async function Overview() {
     <>
       <div className="page-head">
         <div>
-          <h1>Overview</h1>
-          <p>Last 30 days{plan ? `, on the ${plan.plan.name} plan` : ""}.</p>
+          <h1>{user.username ? `Hi, ${user.username}` : "Overview"}</h1>
+          <p>Here is how the last 30 days went{plan ? `, on the ${plan.plan.name} plan` : ""}.</p>
         </div>
         {user.username && page ? (
           <div className="row">

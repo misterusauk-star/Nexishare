@@ -7,6 +7,7 @@ import { bioUrl, getDomainState } from "@/lib/domains";
 import { getT } from "@/lib/i18n";
 import { NavLinks, type NavItem } from "@/components/nav";
 import { NavClose, NavScrim, NavToggle, ThemeToggle } from "@/components/client";
+import { CommandPalette } from "@/components/command-palette";
 import { HelpLink } from "@/components/help-link";
 import { logoutAction } from "@/app/actions/auth";
 import { phase2Enabled } from "@/lib/features";
@@ -43,6 +44,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       { href: "/dashboard/account", label: t("nav.settings"), icon: "settings" },
     ] },
   ];
+  const palette = [
+    ...groups.flatMap((g) => g.items.map((i) => ({ href: i.href, label: i.label, hint: g.label }))),
+    { href: "/dashboard/links/import", label: "Import links from CSV", hint: "Action" },
+    { href: "/dashboard/qr", label: "Make a QR code", hint: "Action" },
+  ];
   const plan = await planOf(user.id).catch(() => null);
   const shown = user.username || user.email;
   const gated = (await verificationRequired()) && !user.email_verified_at && (await emailAvailable("verification"));
@@ -54,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/dashboard" className="brand">{b.logoUrl ? <img src={b.logoUrl} alt={b.name} /> : b.name}</Link>
           <NavClose />
         </div>
+        <div style={{ margin: "12px 0 8px" }}><CommandPalette items={palette} /></div>
         <nav className="nav" aria-label="Main">
           {groups.map((g) => (
             <div key={g.label ?? "main"} className="nav-group">
