@@ -165,6 +165,12 @@ Responses include `domain`, `domain_id` and a `short_url` built from that domain
 The response is `{"created": n, "failed": m, "results": [{"ok": true, "data": {...}} | {"ok": false, "fields": {...}}]}` in request order.
 Status `201` if at least one link was created, `422` if none. The daily limit counts every item.
 
+## Import from CSV
+
+`POST /links/import` creates up to 200 links from CSV text. Send `{"csv": "url,slug,title\nhttps://example.com,promo,Promo"}` as JSON, or the CSV itself with `Content-Type: text/csv`.
+The first row names the columns. `url` is required (also accepted: `target_url`, `destination`). Optional: `slug` (or `short`), `title` (or `label`), `tags`, `starts_at`, `expires_at`, `max_clicks`, `password`. Empty cells are ignored.
+The response is `{"created": n, "failed": m, "results": [{"line": 2, "ok": true, "data": {...}} | {"line": 3, "ok": false, "fields": {...}}]}`, one entry per row, `line` being the CSV line. Status `201` if at least one link was created, `422` if none (or the file itself is invalid). Same limits as bulk create. In the dashboard: Links > Import from CSV.
+
 ## Duplicate, bulk actions and device routes
 
 - `POST /links/{id}/duplicate`: copies a link with a new random short name, or the one you send as `{"slug": "my-copy"}` (201; a taken or blocked name is a 422). Everything is copied except the password. Counts toward the daily link limit.

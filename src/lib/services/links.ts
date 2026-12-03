@@ -458,3 +458,15 @@ export async function bulkLinkAction(userId: number, ownHost: string, op: BulkOp
   }
   return out;
 }
+
+/** Creates links from parsed CSV rows. A bad row does not stop the others; each result carries its CSV line number. */
+export async function importLinkRows(userId: number, ownHost: string, items: Record<string, string>[], lines: number[]): Promise<{ created: number; failed: number; results: { line: number; ok: boolean; link?: LinkRow; fields?: Record<string, string> }[] }> {
+  const results: { line: number; ok: boolean; link?: LinkRow; fields?: Record<string, string> }[] = [];
+  let created = 0;
+  for (let i = 0; i < items.length; i++) {
+    const r = await createLink(userId, ownHost, items[i]);
+    if (r.ok) { created++; results.push({ line: lines[i], ok: true, link: r.data }); }
+    else results.push({ line: lines[i], ok: false, fields: r.errors });
+  }
+  return { created, failed: items.length - created, results };
+}

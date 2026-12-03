@@ -17,6 +17,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   { group: "Links", method: "PUT", path: "/links/{id}/geo", summary: "Replace the country routes of a link", doc: "geo" },
   { group: "Links", method: "POST", path: "/links/{id}/check", summary: "Check the destination now", doc: "health" },
   { group: "Links", method: "POST", path: "/links/bulk", summary: "Create up to 50 links", doc: "bulk" },
+  { group: "Links", method: "POST", path: "/links/import", summary: "Create up to 200 links from CSV text", doc: "import" },
   { group: "Links", method: "POST", path: "/links/bulk/action", summary: "Enable, disable or delete up to 200 links", doc: "more-links" },
   { group: "Links", method: "POST", path: "/links/bulk/tag", summary: "Add or remove one tag on up to 200 links", doc: "filters" },
   { group: "Links", method: "GET", path: "/links/export", summary: "All your links as CSV", doc: "keys-qr-export" },

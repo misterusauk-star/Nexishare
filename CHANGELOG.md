@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+- API and MCP: `POST /links/import` creates up to 200 links from CSV text (`import_links_csv` tool). The dashboard import page was already there.
+
 ### Changed
 - Security: nodemailer upgraded to 10.6.3 (vulnerability fix).
 - Interface: calmer sidebar footer (plain plan link, ghost sign out) and plainer wording when AI credits run out.

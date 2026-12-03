@@ -269,6 +269,7 @@ export default async function Docs() {
           <a href="#list">List links</a>
           <a href="#fields">Link fields</a>
           <a href="#bulk">Bulk create</a>
+          <a href="#import">Import from CSV</a>
           <a href="#more-links">Duplicate and bulk</a>
           <span className="nav-group">Link features</span>
           <a href="#schedule">Scheduling</a>
@@ -587,6 +588,23 @@ curl -X PATCH ${base}/links/12 \\
   ]
 }`}</Code>
             <p>Status is <code>201</code> when at least one link was created and <code>422</code> when none were. The daily link limit counts every item.</p>
+          </Endpoint>
+
+          <Endpoint id="import" method="post" path="/links/import">
+            <p>Create up to 200 links from CSV text. Send <code>{"{ \"csv\": \"...\" }"}</code> as JSON, or the CSV itself with <code>Content-Type: text/csv</code>. The first row names the columns: <code>url</code> is required (<code>target_url</code> and <code>destination</code> also work); <code>slug</code>, <code>title</code>, <code>tags</code>, <code>expires_at</code>, <code>max_clicks</code> and <code>password</code> are optional. Empty cells are ignored. Every row is checked on its own.</p>
+            <Code>{`curl -X POST ${base}/links/import \\
+  -H "Authorization: Bearer ob_your_key" \\
+  -H "Content-Type: text/csv" \\
+  --data-binary $'url,slug,title\\nhttps://example.com/a,promo-a,Promo A\\nnot a url,,Broken'`}</Code>
+            <Code>{`{
+  "created": 1,
+  "failed": 1,
+  "results": [
+    { "line": 2, "ok": true, "data": { "id": 31, "slug": "promo-a", "short_url": "${b.url}/promo-a" } },
+    { "line": 3, "ok": false, "fields": { "target_url": "Enter a valid web address." } }
+  ]
+}`}</Code>
+            <p>Status is <code>201</code> when at least one link was created and <code>422</code> when none were, or when the file has no <code>url</code> column or more than 200 rows. In the dashboard, use <strong>Import from CSV</strong> on the Links page.</p>
           </Endpoint>
 
           <section id="more-links">

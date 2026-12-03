@@ -21,6 +21,7 @@ export const NAMES: Record<string, { name: string; hint?: string }> = {
   "PUT /links/{id}/geo": { name: "set_link_country_routes", hint: "body: routes: [{country:'US', url:'https://...'}]. Replaces all routes; an empty list removes them. A link cannot have both device URLs and country routes." },
   "POST /links/{id}/check": { name: "check_link_destination" },
   "POST /links/bulk": { name: "create_links_bulk", hint: "body: links: [ {target_url, slug?, title?}, ... ] up to 50." },
+  "POST /links/import": { name: "import_links_csv", hint: "body: csv: \"url,slug,title\\nhttps://example.com,promo,Promo\" up to 200 rows. First row names the columns; url is required." },
   "POST /links/bulk/action": { name: "bulk_link_action", hint: "body: ids: [..] up to 200, action: enable|disable|delete." },
   "POST /links/bulk/tag": { name: "bulk_tag_links", hint: "body: action (\"add_tag\" or \"remove_tag\"), tag (one tag), ids: [..] up to 200." },
   "GET /account/plan": { name: "get_plan" },

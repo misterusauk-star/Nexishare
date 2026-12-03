@@ -23,6 +23,7 @@ export const ROUTE_LOADERS: Record<string, () => Promise<Record<string, unknown>
   "links/[id]/stats/route.ts": () => import("@/app/api/v1/links/[id]/stats/route"),
   "links/bulk/action/route.ts": () => import("@/app/api/v1/links/bulk/action/route"),
   "links/bulk/route.ts": () => import("@/app/api/v1/links/bulk/route"),
+  "links/import/route.ts": () => import("@/app/api/v1/links/import/route"),
   "links/bulk/tag/route.ts": () => import("@/app/api/v1/links/bulk/tag/route"),
   "links/export/route.ts": () => import("@/app/api/v1/links/export/route"),
   "links/route.ts": () => import("@/app/api/v1/links/route"),
