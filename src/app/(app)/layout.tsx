@@ -73,13 +73,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="who-av" aria-hidden="true">{shown.slice(0, 1).toUpperCase()}</span>
             <span className="who-t"><b>{shown}</b><small>{user.role === "super_admin" ? "Super admin" : plan ? `${plan.plan.name} plan` : "Account"}</small></span>
           </Link>
-          {plan && !plan.admin && plan.plan.is_free && <Link href="/dashboard/billing" className="btn btn-sm btn-primary">See paid plans</Link>}
+          {plan && !plan.admin && plan.plan.is_free && <Link href="/dashboard/billing" className="small">Compare paid plans</Link>}
           <div className="row" style={{ justifyContent: "space-between" }}>
             {user.username ? <a href={bioUrl(st, user.username)} className="small mono" target="_blank" rel="noopener">/{user.username}</a> : <Link href="/dashboard/page" className="small">Create bio page</Link>}
             <ThemeToggle />
           </div>
           <HelpLink className="btn btn-sm btn-ghost" />
-          <form action={logoutAction}><button className="btn btn-sm" style={{ width: "100%" }}>{t("nav.signout")}</button></form>
+          <form action={logoutAction}><button className="btn btn-sm btn-ghost" style={{ width: "100%" }}>{t("nav.signout")}</button></form>
         </div>
       </aside>
       <NavScrim />

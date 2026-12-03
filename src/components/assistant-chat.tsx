@@ -132,7 +132,7 @@ export function AssistantChat({ agentId, agentName, cost, initialCredits, chats,
           {busy && <div className="msg msg-assistant"><div className="msg-who small muted">{agentName}</div><div className="msg-body muted">Working on it...</div></div>}
           <div ref={end} />
         </div>
-        {out && <div className="notice warn">You do not have enough credits for another message. They reset at the start of next month, or you can <Link href="/dashboard/billing">change your plan</Link>.</div>}
+        {out && <div className="notice warn">You are out of credits for now. They reset at the start of next month, or you can <Link href="/dashboard/billing">change your plan</Link>.</div>}
         <form className="chat-form" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
           <label htmlFor="chat-input" className="sr-only">Message</label>
           <textarea id="chat-input" className="input" rows={2} value={text} maxLength={4000} placeholder="Write a message" disabled={busy || out}
