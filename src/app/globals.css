@@ -778,3 +778,22 @@ a.tag-pill:hover { background: var(--sunken); }
   .who-av { width: 36px; height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) { .meter > i { transition: none; } }
+
+/* Craft: small typographic and interaction details */
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; }
+::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+h1, h2, h3 { text-wrap: balance; }
+p, li, .hint, dd { text-wrap: pretty; }
+h1 { font-size: clamp(24px, 1.2vw + 20px, 30px); }
+a { text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+.btn, .nav a, .tbl a { text-decoration: none; }
+kbd { font: 600 12px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 3px; background: var(--surface); }
+.tbl td:first-child { font-weight: 500; }
+.tbl td.num, .tbl th.num { text-align: right; }
+details.faq > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+details.faq > summary::-webkit-details-marker { display: none; }
+details.faq > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 2px 0 3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform 150ms var(--ease); }
+details.faq[open] > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { details.faq > summary::before { transition: none; } }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
